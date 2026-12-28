@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Plastic Stock Manager</title>
-  <!-- Material Icons, Tailwind CSS, SheetJS (Excel) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -43,14 +42,14 @@
       <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
         <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><span class="material-icons text-2xl">scale</span></div>
         <div>
-          <p class="text-xs text-slate-500 font-medium">Total Stock (कुल स्टॉक)</p>
+          <p class="text-xs text-slate-500 font-medium">Total Stock</p>
           <p class="text-xl font-bold text-slate-800"><span id="sum-weight">0</span> kg</p>
         </div>
       </div>
       <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
         <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg"><span class="material-icons text-2xl">shopping_bag</span></div>
         <div>
-          <p class="text-xs text-slate-500 font-medium">Total Bori (कुल बोरी)</p>
+          <p class="text-xs text-slate-500 font-medium">Total Bori</p>
           <p class="text-xl font-bold text-slate-800"><span id="sum-bags">0</span> Bori</p>
         </div>
       </div>
@@ -58,46 +57,40 @@
 
     <!-- QUICK ACTIONS -->
     <div class="grid grid-cols-2 gap-3">
-      <button onclick="switchTab('cutting')" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition active:scale-95">
-        <span class="material-icons">add_circle</span> + दैनिक कटिंग (In)
+      <button onclick="switchTab('cutting')" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm active:scale-95 transition">
+        <span class="material-icons">add_circle</span> दैनिक कटिंग (In)
       </button>
-      <button onclick="switchTab('sell')" class="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition active:scale-95">
-        <span class="material-icons">remove_circle</span> - माल बेचें (Out)
+      <button onclick="switchTab('sell')" class="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm active:scale-95 transition">
+        <span class="material-icons">remove_circle</span> माल बेचें (Out)
       </button>
     </div>
 
     <!-- TABS VIEW -->
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <!-- Nav Tabs -->
       <div class="flex border-b border-slate-100 bg-slate-50/50">
-        <button id="nav-stock" onclick="switchTab('stock')" class="flex-1 py-3 text-center font-bold text-sm text-emerald-600 border-b-2 border-emerald-600 transition">स्टॉक (Stock)</button>
-        <button id="nav-cutting" onclick="switchTab('cutting')" class="flex-1 py-3 text-center font-bold text-sm text-slate-500 border-b-2 border-transparent transition">दैनिक कटिंग</button>
-        <button id="nav-sell" onclick="switchTab('sell')" class="flex-1 py-3 text-center font-bold text-sm text-slate-500 border-b-2 border-transparent transition">बिक्री (Sell)</button>
-        <button id="nav-history" onclick="switchTab('history')" class="flex-1 py-3 text-center font-bold text-sm text-slate-500 border-b-2 border-transparent transition">इतिहास (History)</button>
+        <button id="nav-stock" onclick="switchTab('stock')" class="flex-1 py-3 text-center font-bold text-xs text-emerald-600 border-b-2 border-emerald-600">स्टॉक (Stock)</button>
+        <button id="nav-cutting" onclick="switchTab('cutting')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">कटिंग (In)</button>
+        <button id="nav-sell" onclick="switchTab('sell')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">बिक्री (Out)</button>
+        <button id="nav-history" onclick="switchTab('history')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">इतिहास</button>
       </div>
 
-      <!-- TAB CONTENT: STOCK -->
+      <!-- TAB: STOCK -->
       <div id="tab-stock" class="p-4 space-y-3">
         <div class="flex justify-between items-center mb-2">
-          <h2 class="font-bold text-slate-800 text-base">Current Stock (अभी का स्टॉक)</h2>
-          <button onclick="openAddCategory()" class="text-xs bg-teal-50 text-teal-700 font-semibold px-2.5 py-1.5 rounded-lg border border-teal-100 flex items-center gap-1">
+          <h2 class="font-bold text-slate-800 text-base">Current Stock</h2>
+          <button onclick="openAddCategory()" class="text-xs bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-sm active:scale-95">
             <span class="material-icons text-sm">add</span> नया माल जोड़ें
           </button>
         </div>
-        <div id="stock-list" class="space-y-2.5">
-          <!-- Dynamically populated -->
-        </div>
+        <div id="stock-list" class="space-y-2.5"></div>
       </div>
 
-      <!-- TAB CONTENT: DAILY CUTTING -->
+      <!-- TAB: DAILY CUTTING -->
       <div id="tab-cutting" class="hidden p-4 space-y-4">
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1.5">माल का प्रकार चुनें (Select Material)</label>
-          <select id="cut-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
-            <!-- Loaded dynamically -->
-          </select>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">माल का प्रकार चुनें</label>
+          <select id="cut-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none"></select>
         </div>
-
         <div class="bg-emerald-50/50 border border-emerald-100 rounded-xl p-4 space-y-3">
           <h3 class="font-bold text-emerald-800 text-sm flex items-center gap-1">
             <span class="material-icons text-lg">scale</span> बोरी-wise वज़न एंट्री
@@ -112,138 +105,151 @@
               <input type="number" id="cut-weight" placeholder="0.0" step="0.1" min="0.1" class="w-full bg-white border border-slate-200 rounded-lg p-2.5 font-bold text-center">
             </div>
           </div>
-          <button onclick="addCuttingBori()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition">
-            <span class="material-icons text-lg">add</span> + बोरी जोड़ें
+          <button onclick="addCuttingBori()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
+            <span class="material-icons text-lg">add</span> बोरी जोड़ें
           </button>
         </div>
-
         <div>
           <div class="flex justify-between items-center mb-2">
-            <h4 class="font-bold text-slate-700 text-xs uppercase tracking-wider">आज जोड़ी गई बोरियां (<span id="temp-count">0</span>)</h4>
-            <button onclick="clearTempCutting()" class="text-xs text-rose-500 font-semibold">हटाएं (Clear)</button>
+            <h4 class="font-bold text-slate-700 text-xs uppercase">आज जोड़ी गई बोरियां (<span id="temp-count">0</span>)</h4>
+            <button onclick="clearTempCutting()" class="text-xs text-rose-500 font-semibold">हटाएं</button>
           </div>
-          <div id="temp-bori-list" class="max-h-48 overflow-y-auto space-y-1.5 border border-slate-100 p-2 rounded-xl bg-slate-50/50 text-sm">
-            <p class="text-slate-400 text-center py-4 text-xs">अभी कोई बोरी नहीं जोड़ी गई है</p>
-          </div>
+          <div id="temp-bori-list" class="max-h-48 overflow-y-auto space-y-1.5 border border-slate-100 p-2 rounded-xl bg-slate-50/50 text-sm"></div>
           <div class="mt-2 text-right font-bold text-slate-800 text-sm bg-slate-100 p-2 rounded-lg">
             कुल आज: <span id="temp-total-bori">0</span> बोरी | <span id="temp-total-weight">0.0</span> kg
           </div>
         </div>
-
-        <button onclick="saveCuttingToStock()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95 transition">
+        <button onclick="saveCuttingToStock()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95">
           <span class="material-icons">save</span> स्टॉक में फाइनल सेव करें
         </button>
       </div>
 
-      <!-- TAB CONTENT: SELL -->
+      <!-- TAB: SELL -->
       <div id="tab-sell" class="hidden p-4 space-y-4">
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">पार्टी का नाम (Party Name)</label>
-          <input type="text" id="sell-party" placeholder="उदा. कृष्णा ट्रेडर्स / पार्टी का नाम" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-rose-500 outline-none">
+          <label class="block text-sm font-bold text-slate-700 mb-1">पार्टी का नाम</label>
+          <input type="text" id="sell-party" placeholder="उदा. कृष्णा ट्रेडर्स" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none">
         </div>
-
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">माल चुनें (Select Material)</label>
-          <select id="sell-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-rose-500 outline-none">
-            <!-- Loaded dynamically -->
-          </select>
+          <label class="block text-sm font-bold text-slate-700 mb-1">माल चुनें</label>
+          <select id="sell-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none"></select>
         </div>
-
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">कुल बोरी (Bags Sold)</label>
-            <input type="number" id="sell-bags" placeholder="0" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 focus:ring-2 focus:ring-rose-500 outline-none">
+            <label class="block text-sm font-bold text-slate-700 mb-1">कुल बोरी</label>
+            <input type="number" id="sell-bags" placeholder="0" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
           </div>
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">कुल वज़न (Total kg)</label>
-            <input type="number" id="sell-weight" placeholder="0.0" step="0.1" min="0.1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 focus:ring-2 focus:ring-rose-500 outline-none">
+            <label class="block text-sm font-bold text-slate-700 mb-1">कुल वज़न (kg)</label>
+            <input type="number" id="sell-weight" placeholder="0.0" step="0.1" min="0.1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
           </div>
         </div>
-
-        <button onclick="saveSale()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95 transition">
+        <button onclick="saveSale()" class="w-full bg-rose-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95">
           <span class="material-icons">remove_circle</span> स्टॉक माइनस करें और बेचें
         </button>
       </div>
 
-      <!-- TAB CONTENT: HISTORY -->
+      <!-- TAB: HISTORY -->
       <div id="tab-history" class="hidden p-4 space-y-3">
         <div class="flex justify-between items-center mb-1">
-          <h2 class="font-bold text-slate-800 text-base">लेन-देन इतिहास (History)</h2>
-          <button onclick="exportToExcel()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1 hover:bg-emerald-100">
+          <h2 class="font-bold text-slate-800 text-base">लेन-देन इतिहास</h2>
+          <button onclick="exportToExcel()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
             <span class="material-icons text-sm">table_view</span> Excel डाउनलोड
           </button>
         </div>
-        <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
-          <!-- Populated dynamically -->
-        </div>
+        <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
       </div>
-
     </div>
   </main>
+
+  <!-- MODAL: ADD NEW MATERIAL -->
+  <div id="modal-category" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-800 text-lg">नया माल जोड़ें</h3>
+        <button onclick="closeModal('modal-category')" class="text-slate-400"><span class="material-icons">close</span></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">माल का नाम</label>
+          <input type="text" id="new-cat-name" placeholder="उदा. Natural Dabba" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती बोरी (Option)</label>
+            <input type="number" id="new-cat-bags" value="0" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती वज़न kg</label>
+            <input type="number" id="new-cat-weight" value="0" step="0.1" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
+          </div>
+        </div>
+      </div>
+      <button onclick="saveNewCategory()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl">सेव करें</button>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT MATERIAL -->
+  <div id="modal-edit" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-slate-800 text-lg">स्टॉक एडिट करें (Edit)</h3>
+        <button onclick="closeModal('modal-edit')" class="text-slate-400"><span class="material-icons">close</span></button>
+      </div>
+      <input type="hidden" id="edit-old-name">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">माल का नाम</label>
+          <input type="text" id="edit-name" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">बोरी (Bags)</label>
+            <input type="number" id="edit-bags" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">वज़न (kg)</label>
+            <input type="number" id="edit-weight" step="0.1" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
+          </div>
+        </div>
+      </div>
+      <button onclick="saveEditedStock()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl">अपडेट करें</button>
+    </div>
+  </div>
 
   <!-- MODAL: BACKUP & RESTORE -->
   <div id="modal-backup" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-slate-800 text-lg flex items-center gap-1.5"><span class="material-icons text-teal-600">backup</span> बैकअप और रिस्टोर</h3>
-        <button onclick="closeModal('modal-backup')" class="text-slate-400 hover:text-slate-600"><span class="material-icons">close</span></button>
+        <button onclick="closeModal('modal-backup')" class="text-slate-400"><span class="material-icons">close</span></button>
       </div>
-      <p class="text-xs text-slate-500">अपना पूरा स्टॉक और इतिहास सुरक्षित रखें या पुराने बैकअप को वापस लाएं।</p>
-      
       <div class="space-y-2.5">
-        <button onclick="backupData()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
-          <span class="material-icons">download</span> बैकअप फ़ाइल डाउनलोड करें (.json)
+        <button onclick="backupData()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
+          <span class="material-icons">download</span> बैकअप डाउनलोड (.json)
         </button>
         <div class="border-t border-slate-100 my-2"></div>
-        <div class="space-y-1">
-          <label class="block text-xs font-bold text-slate-600">बैकअप फ़ाइल लोड करें (Restore):</label>
-          <input type="file" id="restore-file" accept=".json" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100">
-        </div>
-        <button onclick="restoreData()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
+        <input type="file" id="restore-file" accept=".json" class="block w-full text-xs text-slate-500">
+        <button onclick="restoreData()" class="w-full bg-slate-800 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
           <span class="material-icons">upload</span> डेटा रिस्टोर करें
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: ADD CATEGORY -->
-  <div id="modal-category" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-lg">नया माल जोड़ें (Add Material)</h3>
-        <button onclick="closeModal('modal-category')" class="text-slate-400 hover:text-slate-600"><span class="material-icons">close</span></button>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">माल का नाम (जैसे LDP, Natural Dabba, Kali Patti)</label>
-        <input type="text" id="new-cat-name" placeholder="उदा. Natural Dabba" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none">
-      </div>
-      <button onclick="saveNewCategory()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl">
-        सेव करें (Save)
-      </button>
-    </div>
-  </div>
-
-  <!-- JAVASCRIPT LOGIC -->
   <script>
-    // Initial Stock Data
-    let defaultStock = {
-      "LDP": { weight: 0, bags: 0 },
-      "Natural Dabba": { weight: 0, bags: 0 },
-      "Kali Patti": { weight: 0, bags: 0 },
-      "PP Dana": { weight: 0, bags: 0 }
-    };
-    
     let appData = {
-      stock: { ...defaultStock },
+      stock: {},
       history: [],
       tempCutting: []
     };
 
-    // Load Data from LocalStorage
     function loadData() {
       const saved = localStorage.getItem('plastic_stock_data_v1');
       if (saved) {
         appData = JSON.parse(saved);
+        if (!appData.stock) appData.stock = {};
+        if (!appData.history) appData.history = [];
         if (!appData.tempCutting) appData.tempCutting = [];
       }
       renderAll();
@@ -254,11 +260,8 @@
       renderAll();
     }
 
-    // Render screen elements
     function renderAll() {
-      // Summary cards
-      let totalWeight = 0;
-      let totalBags = 0;
+      let totalWeight = 0, totalBags = 0;
       Object.values(appData.stock).forEach(item => {
         totalWeight += parseFloat(item.weight || 0);
         totalBags += parseInt(item.bags || 0);
@@ -266,74 +269,74 @@
       document.getElementById('sum-weight').innerText = totalWeight.toFixed(1);
       document.getElementById('sum-bags').innerText = totalBags;
 
-      // Select dropdowns
       const cutSelect = document.getElementById('cut-material');
       const sellSelect = document.getElementById('sell-material');
-      const currentCutSel = cutSelect.value;
-      const currentSellSel = sellSelect.value;
-
+      const curCut = cutSelect.value, curSell = sellSelect.value;
       cutSelect.innerHTML = '';
       sellSelect.innerHTML = '';
-      Object.keys(appData.stock).forEach(name => {
-        const opt1 = new Option(name, name);
-        const opt2 = new Option(name, name);
-        cutSelect.add(opt1);
-        sellSelect.add(opt2);
-      });
-      if (currentCutSel && appData.stock[currentCutSel]) cutSelect.value = currentCutSel;
-      if (currentSellSel && appData.stock[currentSellSel]) sellSelect.value = currentSellSel;
 
-      // Stock List
+      const keys = Object.keys(appData.stock);
+      keys.forEach(name => {
+        cutSelect.add(new Option(name, name));
+        sellSelect.add(new Option(name, name));
+      });
+      if (curCut && appData.stock[curCut]) cutSelect.value = curCut;
+      if (curSell && appData.stock[curSell]) sellSelect.value = curSell;
+
+      // Stock List with Edit & Delete buttons
       const stockList = document.getElementById('stock-list');
       stockList.innerHTML = '';
-      Object.entries(appData.stock).forEach(([name, data]) => {
-        stockList.innerHTML += `
-          <div class="flex justify-between items-center p-3 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100/60 transition">
-            <div class="flex items-center gap-2.5">
-              <span class="material-icons text-teal-600">layers</span>
-              <div>
-                <p class="font-bold text-slate-800 text-sm">${name}</p>
-                <p class="text-xs text-slate-500">${data.bags} बोरी (Bags)</p>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-base font-extrabold text-slate-800">${parseFloat(data.weight).toFixed(1)} kg</span>
-            </div>
-          </div>
-        `;
-      });
-
-      // Temp Cutting List
-      const tempBoriList = document.getElementById('temp-bori-list');
-      const tempCount = document.getElementById('temp-count');
-      const tempTotalBori = document.getElementById('temp-total-bori');
-      const tempTotalWeight = document.getElementById('temp-total-weight');
-
-      if (appData.tempCutting.length === 0) {
-        tempBoriList.innerHTML = `<p class="text-slate-400 text-center py-4 text-xs">अभी कोई बोरी नहीं जोड़ी गई है</p>`;
-        tempCount.innerText = '0';
-        tempTotalBori.innerText = '0';
-        tempTotalWeight.innerText = '0.0';
+      if (keys.length === 0) {
+        stockList.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">कोई माल नहीं है। ऊपर '+ नया माल जोड़ें' पर क्लिक करके जोड़ें।</p>`;
       } else {
-        tempBoriList.innerHTML = '';
-        let sumW = 0;
-        let sumB = 0;
-        appData.tempCutting.forEach((item, index) => {
-          sumW += parseFloat(item.weight);
-          sumB += parseInt(item.boriNum);
-          tempBoriList.innerHTML += `
-            <div class="flex justify-between items-center bg-white p-2 border border-slate-100 rounded-lg text-xs font-semibold">
-              <span class="text-slate-700">बोरी #${item.boriNum}</span>
-              <div class="flex items-center gap-2">
-                <span class="text-emerald-700 font-bold">${item.weight} kg</span>
-                <button onclick="removeTempBori(${index})" class="text-rose-500 hover:bg-rose-50 p-1 rounded"><span class="material-icons text-sm">delete</span></button>
+        Object.entries(appData.stock).forEach(([name, data]) => {
+          const safeName = name.replace(/'/g, "\\'");
+          stockList.innerHTML += `
+            <div class="flex justify-between items-center p-3 bg-slate-50 border border-slate-100 rounded-xl">
+              <div class="flex items-center gap-2.5">
+                <span class="material-icons text-teal-600">layers</span>
+                <div>
+                  <p class="font-bold text-slate-800 text-sm">${name}</p>
+                  <p class="text-xs text-slate-500">${data.bags} बोरी | <strong class="text-slate-800">${parseFloat(data.weight).toFixed(1)} kg</strong></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="openEditStock('${safeName}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
+                  <span class="material-icons text-lg">edit</span>
+                </button>
+                <button onclick="deleteStock('${safeName}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="Delete">
+                  <span class="material-icons text-lg">delete</span>
+                </button>
               </div>
             </div>
           `;
         });
-        tempCount.innerText = appData.tempCutting.length;
-        tempTotalBori.innerText = sumB;
-        tempTotalWeight.innerText = sumW.toFixed(1);
+      }
+
+      // Temp Cutting List
+      const tempBoriList = document.getElementById('temp-bori-list');
+      if (appData.tempCutting.length === 0) {
+        tempBoriList.innerHTML = `<p class="text-slate-400 text-center py-4 text-xs">अभी कोई बोरी नहीं जोड़ी गई है</p>`;
+        document.getElementById('temp-count').innerText = '0';
+        document.getElementById('temp-total-bori').innerText = '0';
+        document.getElementById('temp-total-weight').innerText = '0.0';
+      } else {
+        tempBoriList.innerHTML = '';
+        let sumW = 0;
+        appData.tempCutting.forEach((item, idx) => {
+          sumW += parseFloat(item.weight);
+          tempBoriList.innerHTML += `
+            <div class="flex justify-between items-center bg-white p-2 border border-slate-100 rounded-lg text-xs font-semibold">
+              <span>बोरी #${item.boriNum}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-emerald-700 font-bold">${item.weight} kg</span>
+                <button onclick="removeTempBori(${idx})" class="text-rose-500 p-1"><span class="material-icons text-sm">delete</span></button>
+              </div>
+            </div>`;
+        });
+        document.getElementById('temp-count').innerText = appData.tempCutting.length;
+        document.getElementById('temp-total-bori').innerText = appData.tempCutting.length;
+        document.getElementById('temp-total-weight').innerText = sumW.toFixed(1);
       }
 
       // History List
@@ -357,13 +360,11 @@
                 <span>${item.date}</span>
               </div>
               ${item.party ? `<div class="text-[11px] text-teal-700 font-bold">पार्टी: ${item.party}</div>` : ''}
-            </div>
-          `;
+            </div>`;
         });
       }
     }
 
-    // Switch Tabs
     function switchTab(tab) {
       ['stock', 'cutting', 'sell', 'history'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
@@ -372,34 +373,82 @@
       });
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
       document.getElementById(`nav-${tab}`).classList.add('text-emerald-600', 'border-emerald-600');
-      document.getElementById(`nav-${tab}`).classList.remove('text-slate-500', 'border-transparent');
     }
 
-    // Cutting actions
+    // Add New Stock
+    function openAddCategory() {
+      document.getElementById('new-cat-name').value = '';
+      document.getElementById('new-cat-bags').value = '0';
+      document.getElementById('new-cat-weight').value = '0';
+      document.getElementById('modal-category').classList.remove('hidden');
+    }
+
+    function saveNewCategory() {
+      const name = document.getElementById('new-cat-name').value.trim();
+      const bags = parseInt(document.getElementById('new-cat-bags').value) || 0;
+      const weight = parseFloat(document.getElementById('new-cat-weight').value) || 0;
+      if (!name) { alert('कृपया माल का नाम लिखें!'); return; }
+      if (appData.stock[name]) { alert('यह माल पहले से मौजूद है!'); return; }
+      appData.stock[name] = { bags, weight };
+      closeModal('modal-category');
+      saveData();
+    }
+
+    // Edit Stock
+    function openEditStock(name) {
+      document.getElementById('edit-old-name').value = name;
+      document.getElementById('edit-name').value = name;
+      document.getElementById('edit-bags').value = appData.stock[name].bags;
+      document.getElementById('edit-weight').value = appData.stock[name].weight;
+      document.getElementById('modal-edit').classList.remove('hidden');
+    }
+
+    function saveEditedStock() {
+      const oldName = document.getElementById('edit-old-name').value;
+      const newName = document.getElementById('edit-name').value.trim();
+      const bags = parseInt(document.getElementById('edit-bags').value) || 0;
+      const weight = parseFloat(document.getElementById('edit-weight').value) || 0;
+      if (!newName) { alert('नाम खाली नहीं हो सकता!'); return; }
+      if (newName !== oldName && appData.stock[newName]) {
+        alert('इस नाम का माल पहले से मौजूद है!');
+        return;
+      }
+      if (newName !== oldName) {
+        delete appData.stock[oldName];
+      }
+      appData.stock[newName] = { bags, weight };
+      closeModal('modal-edit');
+      saveData();
+    }
+
+    // Delete Stock
+    function deleteStock(name) {
+      if (confirm(`क्या आप वाकई "${name}" को स्टॉक लिस्ट से हटाना चाहते हैं?`)) {
+        delete appData.stock[name];
+        saveData();
+      }
+    }
+
+    // Daily Cutting
     function addCuttingBori() {
       const boriInput = document.getElementById('cut-bori-num');
       const weightInput = document.getElementById('cut-weight');
       const weight = parseFloat(weightInput.value);
       const boriNum = parseInt(boriInput.value) || 1;
-
-      if (!weight || weight <= 0) {
-        alert('कृपया सही वज़न डालें!');
-        return;
-      }
-
+      if (!weight || weight <= 0) { alert('कृपया सही वज़न डालें!'); return; }
       appData.tempCutting.push({ boriNum, weight });
-      boriInput.value = boriNum + 1; // Auto increment next bori number
+      boriInput.value = boriNum + 1;
       weightInput.value = '';
       saveData();
     }
 
-    function removeTempBori(index) {
-      appData.tempCutting.splice(index, 1);
+    function removeTempBori(idx) {
+      appData.tempCutting.splice(idx, 1);
       saveData();
     }
 
     function clearTempCutting() {
-      if (confirm('क्या आप आज की जोड़ी गई बोरियों को हटाना चाहते हैं?')) {
+      if (confirm('आज की सभी बोरियां हटाएं?')) {
         appData.tempCutting = [];
         document.getElementById('cut-bori-num').value = 1;
         saveData();
@@ -407,122 +456,72 @@
     }
 
     function saveCuttingToStock() {
-      if (appData.tempCutting.length === 0) {
-        alert('कृपया कम से कम एक बोरी का वज़न जोड़ें!');
-        return;
-      }
+      if (appData.tempCutting.length === 0) { alert('कम से कम एक बोरी जोड़ें!'); return; }
       const mat = document.getElementById('cut-material').value;
-      let totalW = 0;
-      let totalB = appData.tempCutting.length;
-
-      appData.tempCutting.forEach(item => {
-        totalW += parseFloat(item.weight);
-      });
-
-      if (!appData.stock[mat]) {
-        appData.stock[mat] = { weight: 0, bags: 0 };
-      }
-
+      if (!mat) { alert('पहले स्टॉक में नया माल जोड़ें!'); return; }
+      let totalW = 0, totalB = appData.tempCutting.length;
+      appData.tempCutting.forEach(i => totalW += parseFloat(i.weight));
       appData.stock[mat].weight = parseFloat(appData.stock[mat].weight || 0) + totalW;
       appData.stock[mat].bags = parseInt(appData.stock[mat].bags || 0) + totalB;
-
-      const now = new Date();
       appData.history.push({
-        date: now.toLocaleString('hi-IN'),
+        date: new Date().toLocaleString('hi-IN'),
         type: 'IN',
         material: mat,
         bags: totalB,
         weight: totalW.toFixed(1),
         party: ''
       });
-
       appData.tempCutting = [];
       document.getElementById('cut-bori-num').value = 1;
       saveData();
-      alert('स्टॉक सफलतापूर्वक अपडेट हो गया!');
+      alert('स्टॉक अपडेट हो गया!');
       switchTab('stock');
     }
 
-    // Sale action
+    // Sale
     function saveSale() {
       const party = document.getElementById('sell-party').value.trim();
       const mat = document.getElementById('sell-material').value;
       const bags = parseInt(document.getElementById('sell-bags').value) || 0;
       const weight = parseFloat(document.getElementById('sell-weight').value) || 0;
-
-      if (!party) { alert('कृपया पार्टी का नाम डालें!'); return; }
-      if (bags <= 0 || weight <= 0) { alert('कृपया सही बोरी और वज़न डालें!'); return; }
-
-      if (!appData.stock[mat] || appData.stock[mat].weight < weight) {
-        alert('स्टॉक में इतना माल उपलब्ध नहीं है!');
-        return;
-      }
-
+      if (!party) { alert('पार्टी का नाम लिखें!'); return; }
+      if (!mat) { alert('माल चुनें!'); return; }
+      if (bags <= 0 || weight <= 0) { alert('सही बोरी और वज़न डालें!'); return; }
+      if (appData.stock[mat].weight < weight) { alert('स्टॉक में इतना माल नहीं है!'); return; }
       appData.stock[mat].weight = parseFloat(appData.stock[mat].weight) - weight;
       appData.stock[mat].bags = Math.max(0, parseInt(appData.stock[mat].bags) - bags);
-
-      const now = new Date();
       appData.history.push({
-        date: now.toLocaleString('hi-IN'),
+        date: new Date().toLocaleString('hi-IN'),
         type: 'OUT',
         material: mat,
         bags: bags,
         weight: weight.toFixed(1),
         party: party
       });
-
       document.getElementById('sell-party').value = '';
       document.getElementById('sell-bags').value = '';
       document.getElementById('sell-weight').value = '';
-
       saveData();
-      alert('बिक्री सेव हो गई और स्टॉक माइनस हो गया!');
+      alert('बिक्री सेव हो गई!');
       switchTab('stock');
     }
 
-    // New Category Modal
-    function openAddCategory() {
-      document.getElementById('modal-category').classList.remove('hidden');
-    }
-
-    function saveNewCategory() {
-      const name = document.getElementById('new-cat-name').value.trim();
-      if (!name) return;
-      if (appData.stock[name]) {
-        alert('यह माल पहले से मौजूद है!');
-        return;
-      }
-      appData.stock[name] = { weight: 0, bags: 0 };
-      document.getElementById('new-cat-name').value = '';
-      closeModal('modal-category');
-      saveData();
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-    }
-
-    // Backup & Restore
-    function openBackupRestore() {
-      document.getElementById('modal-backup').classList.remove('hidden');
-    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openBackupRestore() { document.getElementById('modal-backup').classList.remove('hidden'); }
 
     function backupData() {
       const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", `plastic_stock_backup_${new Date().toISOString().slice(0,10)}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
+      const a = document.createElement('a');
+      a.href = dataStr;
+      a.download = `plastic_stock_backup_${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     function restoreData() {
       const fileInput = document.getElementById('restore-file');
-      if (!fileInput.files.length) {
-        alert('कृपया .json बैकअप फ़ाइल चुनें!');
-        return;
-      }
+      if (!fileInput.files.length) { alert('बैकअप फ़ाइल चुनें!'); return; }
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
@@ -530,60 +529,40 @@
           if (imported.stock && imported.history) {
             appData = imported;
             saveData();
-            alert('डेटा सफलतापूर्वक रिस्टोर हो गया!');
+            alert('डेटा रिस्टोर हो गया!');
             closeModal('modal-backup');
-          } else {
-            alert('अमान्य फ़ाइल फॉर्मेट!');
-          }
-        } catch(err) {
-          alert('फ़ाइल पढ़ने में त्रुटि!');
-        }
+          } else { alert('गलत फ़ाइल!'); }
+        } catch(err) { alert('फ़ाइल पढ़ने में त्रुटि!'); }
       };
       reader.readAsText(fileInput.files[0]);
     }
 
-    // Export Excel using SheetJS
     function exportToExcel() {
       const wb = XLSX.utils.book_new();
-
-      // Sheet 1: Stock Status
       const stockData = Object.entries(appData.stock).map(([name, data]) => ({
-        "माल का प्रकार (Material)": name,
-        "कुल बोरी (Total Bags)": data.bags,
-        "कुल वज़न (Total kg)": data.weight
+        "माल का नाम": name,
+        "कुल बोरी": data.bags,
+        "कुल वज़न (kg)": data.weight
       }));
-      const wsStock = XLSX.utils.json_to_sheet(stockData);
-      XLSX.utils.book_append_sheet(wb, wsStock, "Current Stock");
-
-      // Sheet 2: History (Transactions)
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockData), "Current Stock");
       const histData = appData.history.map(item => ({
-        "तारीख और समय (Date/Time)": item.date,
-        "लेन-देन प्रकार (Type)": item.type === 'IN' ? 'Cutting (+)' : 'Sale (-)',
-        "माल का नाम (Material)": item.material,
-        "बोरी संख्या (Bags)": item.bags,
-        "वज़न (Weight kg)": item.weight,
-        "पार्टी का नाम (Party Name)": item.party || '-'
+        "तारीख": item.date,
+        "प्रकार": item.type === 'IN' ? 'Cutting (+)' : 'Sale (-)',
+        "माल का नाम": item.material,
+        "बोरी": item.bags,
+        "वज़न (kg)": item.weight,
+        "पार्टी": item.party || '-'
       }));
-      const wsHist = XLSX.utils.json_to_sheet(histData);
-      XLSX.utils.book_append_sheet(wb, wsHist, "Transaction History");
-
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histData), "History");
       XLSX.writeFile(wb, `Plastic_Stock_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
     }
 
-    // Share Functionality
     function shareApp() {
       if (navigator.share) {
-        navigator.share({
-          title: 'Plastic Stock Manager',
-          text: 'प्लास्टिक स्टॉक और कटिंग एंट्री मैनेजर',
-          url: window.location.href
-        }).catch(err => console.log(err));
-      } else {
-        alert('Share सुविधा केवल मोबाइल ब्राउज़र/ऐप पर उपलब्ध है।');
+        navigator.share({ title: 'Plastic Stock Manager', text: 'प्लास्टिक स्टॉक मैनेजर', url: window.location.href });
       }
     }
 
-    // Initial Load
     window.onload = loadData;
   </script>
 </body>

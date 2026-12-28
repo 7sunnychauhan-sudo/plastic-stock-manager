@@ -1,0 +1,8 @@
+{
+  "appId": "com.sunny.plasticstock",
+  "appName": "Plastic Stock Manager",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "plastic-stock-manager",
+  "version": "1.0.0",
+  "description": "Plastic Cutting Stock & Sale Manager",
+  "scripts": {
+    "build": "echo 'Static app ready'"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0"
+  }
+}

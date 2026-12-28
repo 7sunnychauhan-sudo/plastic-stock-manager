@@ -176,7 +176,7 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती बोरी (Option)</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती बोरी</label>
             <input type="number" id="new-cat-bags" value="0" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
           </div>
           <div>
@@ -224,12 +224,17 @@
         <h3 class="font-bold text-slate-800 text-lg flex items-center gap-1.5"><span class="material-icons text-teal-600">backup</span> बैकअप और रिस्टोर</h3>
         <button onclick="closeModal('modal-backup')" class="text-slate-400"><span class="material-icons">close</span></button>
       </div>
+      <p class="text-xs text-slate-500">फाइल सेव करते समय आप फ़ोल्डर चुन सकते हैं या WhatsApp/Drive पर शेयर कर सकते हैं।</p>
       <div class="space-y-2.5">
         <button onclick="backupData()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
-          <span class="material-icons">download</span> बैकअप डाउनलोड (.json)
+          <span class="material-icons">download</span> बैकअप सेव करें (.json)
+        </button>
+        <button onclick="exportToExcel()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
+          <span class="material-icons">table_view</span> Excel बैकअप सेव करें (.xlsx)
         </button>
         <div class="border-t border-slate-100 my-2"></div>
-        <input type="file" id="restore-file" accept=".json" class="block w-full text-xs text-slate-500">
+        <label class="block text-xs font-bold text-slate-600">बैकअप फ़ाइल चुनें (Restore):</label>
+        <input type="file" id="restore-file" accept=".json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700">
         <button onclick="restoreData()" class="w-full bg-slate-800 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
           <span class="material-icons">upload</span> डेटा रिस्टोर करें
         </button>
@@ -247,10 +252,12 @@
     function loadData() {
       const saved = localStorage.getItem('plastic_stock_data_v1');
       if (saved) {
-        appData = JSON.parse(saved);
-        if (!appData.stock) appData.stock = {};
-        if (!appData.history) appData.history = [];
-        if (!appData.tempCutting) appData.tempCutting = [];
+        try {
+          appData = JSON.parse(saved);
+          if (!appData.stock) appData.stock = {};
+          if (!appData.history) appData.history = [];
+          if (!appData.tempCutting) appData.tempCutting = [];
+        } catch(e) {}
       }
       renderAll();
     }
@@ -283,7 +290,7 @@
       if (curCut && appData.stock[curCut]) cutSelect.value = curCut;
       if (curSell && appData.stock[curSell]) sellSelect.value = curSell;
 
-      // Stock List with Edit & Delete buttons
+      // Stock List
       const stockList = document.getElementById('stock-list');
       stockList.innerHTML = '';
       if (keys.length === 0) {
@@ -509,52 +516,110 @@
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function openBackupRestore() { document.getElementById('modal-backup').classList.remove('hidden'); }
 
-    function backupData() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
-      const a = document.createElement('a');
-      a.href = dataStr;
-      a.download = `plastic_stock_backup_${new Date().toISOString().slice(0,10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+    // Helper: Android mein File Save aur Folder Choose (Share Sheet ke through)
+    async function saveAndChooseFolder(fileName, content, isBase64 = false) {
+      try {
+        if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+          const { Filesystem, Share } = window.Capacitor.Plugins;
+          const result = await Filesystem.writeFile({
+            path: fileName,
+            data: content,
+            directory: 'CACHE',
+            ...(isBase64 ? {} : { encoding: 'utf8' })
+          });
+
+          await Share.share({
+            title: fileName,
+            url: result.uri,
+            dialogTitle: 'Folder chunein ya Share karein'
+          });
+        } else {
+          const blob = isBase64
+            ? b64toBlob(content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            : new Blob([content], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+      } catch (err) {
+        alert('File save karne mein dikkat aayi: ' + err.message);
+      }
     }
 
+    function b64toBlob(b64Data, contentType) {
+      const byteCharacters = atob(b64Data);
+      const byteArrays = [];
+      for (let offset = 0; offset < byteCharacters.length; offset += 512) {
+        const slice = byteCharacters.slice(offset, offset + 512);
+        const byteNumbers = new Array(slice.length);
+        for (let i = 0; i < slice.length; i++) byteNumbers[i] = slice.charCodeAt(i);
+        byteArrays.push(new Uint8Array(byteNumbers));
+      }
+      return new Blob(byteArrays, { type: contentType });
+    }
+
+    // 1. JSON Backup
+    async function backupData() {
+      const jsonStr = JSON.stringify(appData, null, 2);
+      const fileName = `plastic_stock_backup_${new Date().toISOString().slice(0,10)}.json`;
+      await saveAndChooseFolder(fileName, jsonStr, false);
+    }
+
+    // 2. Excel (.xlsx) Backup
+    async function exportToExcel() {
+      const wb = XLSX.utils.book_new();
+      const stockData = Object.entries(appData.stock).map(([name, data]) => ({
+        "माल का नाम (Material)": name,
+        "कुल बोरी (Bags)": data.bags,
+        "कुल वज़न (kg)": parseFloat(data.weight).toFixed(1)
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockData), "Current Stock");
+
+      const histData = appData.history.map(item => ({
+        "तारीख (Date)": item.date,
+        "प्रकार (Type)": item.type === 'IN' ? 'Cutting (+)' : 'Sale (-)',
+        "माल का नाम (Material)": item.material,
+        "बोरी (Bags)": item.bags,
+        "वज़न (kg)": item.weight,
+        "पार्टी (Party)": item.party || '-'
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histData), "History");
+
+      const fileName = `Plastic_Stock_Report_${new Date().toISOString().slice(0,10)}.xlsx`;
+      const wboutBase64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      await saveAndChooseFolder(fileName, wboutBase64, true);
+    }
+
+    // 3. Restore Data
     function restoreData() {
       const fileInput = document.getElementById('restore-file');
-      if (!fileInput.files.length) { alert('बैकअप फ़ाइल चुनें!'); return; }
+      if (!fileInput.files || !fileInput.files.length) {
+        alert('कृपया पहले अपनी .json बैकअप फ़ाइल चुनें!');
+        return;
+      }
+      const file = fileInput.files[0];
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
           const imported = JSON.parse(e.target.result);
-          if (imported.stock && imported.history) {
+          if (imported && typeof imported.stock === 'object' && Array.isArray(imported.history)) {
             appData = imported;
+            if (!appData.tempCutting) appData.tempCutting = [];
             saveData();
-            alert('डेटा रिस्टोर हो गया!');
+            alert('डेटा सफलतापूर्वक रिस्टोर हो गया!');
+            fileInput.value = '';
             closeModal('modal-backup');
-          } else { alert('गलत फ़ाइल!'); }
-        } catch(err) { alert('फ़ाइल पढ़ने में त्रुटि!'); }
+          } else {
+            alert('यह सही बैकअप फ़ाइल नहीं है!');
+          }
+        } catch (err) {
+          alert('फ़ाइल पढ़ने में त्रुटि: ' + err.message);
+        }
       };
-      reader.readAsText(fileInput.files[0]);
-    }
-
-    function exportToExcel() {
-      const wb = XLSX.utils.book_new();
-      const stockData = Object.entries(appData.stock).map(([name, data]) => ({
-        "माल का नाम": name,
-        "कुल बोरी": data.bags,
-        "कुल वज़न (kg)": data.weight
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockData), "Current Stock");
-      const histData = appData.history.map(item => ({
-        "तारीख": item.date,
-        "प्रकार": item.type === 'IN' ? 'Cutting (+)' : 'Sale (-)',
-        "माल का नाम": item.material,
-        "बोरी": item.bags,
-        "वज़न (kg)": item.weight,
-        "पार्टी": item.party || '-'
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histData), "History");
-      XLSX.writeFile(wb, `Plastic_Stock_Report_${new Date().toISOString().slice(0,10)}.xlsx`);
+      reader.readAsText(file);
     }
 
     function shareApp() {

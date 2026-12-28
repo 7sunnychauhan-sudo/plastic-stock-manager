@@ -32,7 +32,14 @@ jobs:
           if [ ! -d "android" ]; then
             npx cap add android
           fi
-          npx cap sync android
+
+      - name: Generate App Icon
+        run: |
+          npm install -D @capacitor/assets
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f766e'
+
+      - name: Sync Android
+        run: npx cap sync android
 
       - name: Build Debug APK
         run: |

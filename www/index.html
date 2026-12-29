@@ -1,634 +1,2477 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>Plastic Stock Manager</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="description" content="Offline-first Plastic Stock Manager app for tracking scrap inventory, sub-categories, groups, daily cutting bags, sales, and Excel/JSON backups." />
+  <title>Plastic Stock Manager — स्टॉक और दैनिक कटिंग रिकॉर्ड</title>
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="stylesheet" href="./vendor/tailwind.css" />
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-20 select-none">
+<body class="bg-surface text-ink font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
+  <div id="app" class="max-w-lg mx-auto min-h-screen flex flex-col bg-surface relative shadow-[0_0_40px_rgba(15,23,42,0.04)]">
 
-  <!-- TOP HEADER -->
-  <header class="bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-4 py-4 sticky top-0 z-30 shadow-md">
-    <div class="flex justify-between items-center">
-      <div class="flex items-center gap-2">
-        <span class="material-icons text-3xl">inventory</span>
-        <div>
-          <h1 class="font-bold text-lg leading-tight">Plastic Stock Manager</h1>
-          <p class="text-xs text-teal-100">स्टॉक और दैनिक कटिंग रिकॉर्ड</p>
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-line safe-top px-3.5 pb-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="./icon.png" alt="Plastic Stock Manager Icon" class="w-10 h-10 rounded-xl shadow-sm border border-emerald-100 object-cover shrink-0" />
+        <div class="min-w-0">
+          <h1 class="text-[16px] leading-tight font-extrabold tracking-tight text-ink truncate">Plastic Stock Manager</h1>
+          <p class="text-[11.5px] leading-tight text-muted font-medium truncate mt-0.5">स्टॉक और दैनिक कटिंग रिकॉर्ड</p>
         </div>
       </div>
-      <div class="flex gap-2">
-        <button onclick="openBackupRestore()" class="p-1.5 bg-teal-800/40 rounded-full hover:bg-teal-800/70" title="Backup/Restore">
-          <span class="material-icons text-xl">backup</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-backup" type="button" aria-label="Cloud Backup and Restore" title="Backup & Restore / बैकअप और रिस्टोर"
+          class="w-10 h-10 rounded-xl border border-line bg-slate-50 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-slate-600 flex items-center justify-center transition active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            <path d="M12 12v6"/>
+            <path d="m9.5 14.5 2.5-2.5 2.5 2.5"/>
+          </svg>
         </button>
-        <button onclick="shareApp()" class="p-1.5 bg-teal-800/40 rounded-full hover:bg-teal-800/70" title="Share App">
-          <span class="material-icons text-xl">share</span>
+        <button id="btn-header-share" type="button" aria-label="Share Stock Summary" title="Share Stock / स्टॉक शेयर करें"
+          class="w-10 h-10 rounded-xl border border-line bg-slate-50 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-slate-600 flex items-center justify-center transition active:scale-95">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <path d="m8.59 13.51 6.83 3.98"/>
+            <path d="m15.41 6.51-6.82 3.98"/>
+          </svg>
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- MAIN CONTAINER -->
-  <main class="p-4 max-w-lg mx-auto space-y-5">
+    <!-- Main Content Views -->
+    <main class="flex-1 px-3.5 pt-3.5 nav-safe-spacer">
 
-    <!-- OVERALL SUMMARY CARDS -->
-    <div class="grid grid-cols-2 gap-3">
-      <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-        <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><span class="material-icons text-2xl">scale</span></div>
-        <div>
-          <p class="text-xs text-slate-500 font-medium">Total Stock</p>
-          <p class="text-xl font-bold text-slate-800"><span id="sum-weight">0</span> kg</p>
-        </div>
-      </div>
-      <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm flex items-center gap-3">
-        <div class="p-2.5 bg-amber-50 text-amber-600 rounded-lg"><span class="material-icons text-2xl">shopping_bag</span></div>
-        <div>
-          <p class="text-xs text-slate-500 font-medium">Total Bori</p>
-          <p class="text-xl font-bold text-slate-800"><span id="sum-bags">0</span> Bori</p>
-        </div>
-      </div>
-    </div>
+      <!-- TAB: STOCK (HOME) -->
+      <section id="tab-stock" class="space-y-3" aria-label="Stock Inventory">
+        <!-- Prominent Add Button (NO summary cards above!) -->
+        <button id="btn-new-stock" type="button"
+          class="w-full min-h-[48px] bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-[15px] rounded-2xl shadow-card flex items-center justify-center gap-2 px-4 py-3 transition">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>+ New Stock / + नया माल जोड़ें</span>
+        </button>
 
-    <!-- QUICK ACTIONS -->
-    <div class="grid grid-cols-2 gap-3">
-      <button onclick="switchTab('cutting')" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm active:scale-95 transition">
-        <span class="material-icons">add_circle</span> दैनिक कटिंग (In)
-      </button>
-      <button onclick="switchTab('sell')" class="flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm active:scale-95 transition">
-        <span class="material-icons">remove_circle</span> माल बेचें (Out)
-      </button>
-    </div>
-
-    <!-- TABS VIEW -->
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <div class="flex border-b border-slate-100 bg-slate-50/50">
-        <button id="nav-stock" onclick="switchTab('stock')" class="flex-1 py-3 text-center font-bold text-xs text-emerald-600 border-b-2 border-emerald-600">स्टॉक (Stock)</button>
-        <button id="nav-cutting" onclick="switchTab('cutting')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">कटिंग (In)</button>
-        <button id="nav-sell" onclick="switchTab('sell')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">बिक्री (Out)</button>
-        <button id="nav-history" onclick="switchTab('history')" class="flex-1 py-3 text-center font-bold text-xs text-slate-500 border-b-2 border-transparent">इतिहास</button>
-      </div>
-
-      <!-- TAB: STOCK -->
-      <div id="tab-stock" class="p-4 space-y-3">
-        <div class="flex justify-between items-center mb-2">
-          <h2 class="font-bold text-slate-800 text-base">Current Stock</h2>
-          <button onclick="openAddCategory()" class="text-xs bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-sm active:scale-95">
-            <span class="material-icons text-sm">add</span> नया माल जोड़ें
+        <!-- Segmented Toggle: All Stock | Groups -->
+        <div class="bg-slate-200/75 p-1 rounded-xl grid grid-cols-2 gap-1" role="tablist" aria-label="Stock View Toggle">
+          <button id="seg-all-stock" type="button" role="tab" aria-selected="true"
+            class="min-h-[38px] rounded-lg text-[13px] font-bold transition bg-white text-ink shadow-soft">
+            All Stock <span class="font-medium text-muted text-[11px]">सभी माल</span>
+          </button>
+          <button id="seg-groups" type="button" role="tab" aria-selected="false"
+            class="min-h-[38px] rounded-lg text-[13px] font-semibold transition text-muted hover:text-ink">
+            Groups <span class="font-medium text-[11px]">ग्रुप</span>
           </button>
         </div>
-        <div id="stock-list" class="space-y-2.5"></div>
-      </div>
 
-      <!-- TAB: DAILY CUTTING -->
-      <div id="tab-cutting" class="hidden p-4 space-y-4">
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1.5">माल का प्रकार चुनें</label>
-          <select id="cut-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none"></select>
-        </div>
-        <div class="bg-emerald-50/50 border border-emerald-100 rounded-xl p-4 space-y-3">
-          <h3 class="font-bold text-emerald-800 text-sm flex items-center gap-1">
-            <span class="material-icons text-lg">scale</span> बोरी-wise वज़न एंट्री
-          </h3>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">बोरी नंबर / संख्या</label>
-              <input type="number" id="cut-bori-num" value="1" min="1" class="w-full bg-white border border-slate-200 rounded-lg p-2.5 font-bold text-center">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">वज़न (kg)</label>
-              <input type="number" id="cut-weight" placeholder="0.0" step="0.1" min="0.1" class="w-full bg-white border border-slate-200 rounded-lg p-2.5 font-bold text-center">
-            </div>
+        <!-- Inline stock list container -->
+        <div id="stock-all-container" class="space-y-2.5"></div>
+        <!-- Inline groups list container (shown when segmented toggle = Groups) -->
+        <div id="stock-groups-container" class="space-y-2.5 hidden"></div>
+      </section>
+
+      <!-- TAB: GROUPS -->
+      <section id="tab-groups" class="space-y-3 hidden" aria-label="Groups">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[16px] font-extrabold text-ink">Groups <span class="text-[13px] font-medium text-muted">/ ग्रुप</span></h2>
+            <p class="text-[12px] text-muted">Combined live totals from selected items</p>
           </div>
-          <button onclick="addCuttingBori()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
-            <span class="material-icons text-lg">add</span> बोरी जोड़ें
+          <button id="btn-create-group" type="button"
+            class="min-h-[42px] bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold text-[13px] rounded-xl shadow-soft px-3.5 py-2 flex items-center gap-1.5 transition shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>+ Create Group</span>
           </button>
         </div>
-        <div>
-          <div class="flex justify-between items-center mb-2">
-            <h4 class="font-bold text-slate-700 text-xs uppercase">आज जोड़ी गई बोरियां (<span id="temp-count">0</span>)</h4>
-            <button onclick="clearTempCutting()" class="text-xs text-rose-500 font-semibold">हटाएं</button>
+        <div id="groups-list-container" class="space-y-2.5"></div>
+      </section>
+
+      <!-- TAB: CUTTING (IN) -->
+      <section id="tab-cutting" class="space-y-3 hidden pb-24" aria-label="Cutting Daily Weighing">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-[16px] font-extrabold text-ink">Cutting (In) <span class="text-[13px] font-medium text-muted">/ दैनिक कटिंग</span></h2>
+            <p class="text-[12px] text-muted">Bag-by-bag weighing · पहले वज़न फिर बोरी</p>
           </div>
-          <div id="temp-bori-list" class="max-h-48 overflow-y-auto space-y-1.5 border border-slate-100 p-2 rounded-xl bg-slate-50/50 text-sm"></div>
-          <div class="mt-2 text-right font-bold text-slate-800 text-sm bg-slate-100 p-2 rounded-lg">
-            कुल आज: <span id="temp-total-bori">0</span> बोरी | <span id="temp-total-weight">0.0</span> kg
-          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-50 text-brand-700 border border-brand-200">+ IN</span>
         </div>
-        <button onclick="saveCuttingToStock()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95">
-          <span class="material-icons">save</span> स्टॉक में फाइनल सेव करें
-        </button>
+
+        <form id="form-cutting" class="bg-white rounded-2xl border border-line shadow-soft p-3.5 space-y-3" novalidate>
+          <!-- Material & Sub-category -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label for="cut-material" class="block text-[12px] font-bold text-slate-700 mb-1">Material / माल चुनें <span class="text-rose-500">*</span></label>
+              <select id="cut-material" required
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition"></select>
+            </div>
+            <div id="cut-sub-wrap" class="hidden">
+              <label for="cut-sub" class="block text-[12px] font-bold text-slate-700 mb-1">Sub-category / उप-श्रेणी <span class="text-muted font-normal">(optional)</span></label>
+              <select id="cut-sub"
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition"></select>
+            </div>
+          </div>
+
+          <!-- CRITICAL INPUT ORDER: Weight (kg) FIRST on LEFT (larger), Bori SECOND on RIGHT -->
+          <div class="flex items-end gap-2.5">
+            <div class="flex-[1.7] min-w-0">
+              <label for="cut-weight" class="block text-[12px] font-bold text-slate-700 mb-1">Weight (kg) / वज़न <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <input id="cut-weight" type="number" inputmode="decimal" step="any" min="0.01" placeholder="0.00"
+                  class="w-full min-h-[52px] rounded-xl border-2 border-brand-300 bg-white pl-3.5 pr-10 text-[20px] font-extrabold text-ink tabular-nums placeholder:text-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-muted pointer-events-none">kg</span>
+              </div>
+            </div>
+            <div class="flex-1 min-w-[92px]">
+              <label for="cut-bori" class="block text-[12px] font-bold text-slate-700 mb-1">Bori / बोरी</label>
+              <input id="cut-bori" type="number" inputmode="numeric" step="1" min="0" value="1"
+                class="w-full min-h-[52px] rounded-xl border border-line bg-slate-50 px-3 text-[18px] font-extrabold text-amber-800 text-center tabular-nums focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+            </div>
+          </div>
+
+          <!-- Optional Note -->
+          <div>
+            <label for="cut-note" class="block text-[12px] font-bold text-slate-700 mb-1">Detail / Note / विवरण <span class="text-muted font-normal">(optional)</span></label>
+            <input id="cut-note" type="text" maxlength="120" placeholder="e.g., White batch, color, machine..."
+              class="w-full min-h-[42px] rounded-xl border border-line bg-slate-50 px-3 text-[13.5px] text-ink placeholder:text-slate-400 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+          </div>
+
+          <button id="btn-add-bori" type="submit"
+            class="w-full min-h-[46px] bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-[14.5px] rounded-xl shadow-soft flex items-center justify-center gap-2 transition">
+            <svg class="w-4.5 h-4.5 w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>+ Add Bori / + बोरी जोड़ें</span>
+          </button>
+        </form>
+
+        <!-- Today's Added Bags (Temporary Session List) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <h3 class="text-[13.5px] font-bold text-slate-700">Today's Added Bags <span class="text-muted font-medium text-[12px]">/ आज की जोड़ी गई बोरियाँ</span></h3>
+            <span id="cut-count-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">0</span>
+          </div>
+          <div id="cutting-temp-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- Sticky Cutting Bottom Bar (right above bottom nav) -->
+      <div id="cutting-sticky-bar" class="fixed left-1/2 -translate-x-1/2 w-full max-w-lg z-20 cutting-sticky-bar px-3 hidden">
+        <div class="bg-white/95 backdrop-blur rounded-2xl border border-blue-200 shadow-card p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 pl-1">
+            <p class="text-[10px] font-bold uppercase tracking-wide text-muted leading-none">Session Total</p>
+            <p id="cut-session-total" class="text-[13.5px] font-extrabold text-ink tabular-nums mt-1 whitespace-nowrap">0 Bori | 0 kg</p>
+          </div>
+          <button id="btn-save-cutting" type="button"
+            class="min-h-[44px] bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed active:scale-[0.98] text-white font-bold text-[12.5px] sm:text-[13.5px] rounded-xl px-3 sm:px-4 py-2 shadow-soft transition shrink-0 flex items-center gap-1 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"/>
+            </svg>
+            <span>Save &amp; Update Stock</span>
+          </button>
+        </div>
       </div>
 
-      <!-- TAB: SELL -->
-      <div id="tab-sell" class="hidden p-4 space-y-4">
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">पार्टी का नाम</label>
-          <input type="text" id="sell-party" placeholder="उदा. कृष्णा ट्रेडर्स" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">माल चुनें</label>
-          <select id="sell-material" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold text-slate-800 outline-none"></select>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <!-- TAB: SELL (OUT) -->
+      <section id="tab-sell" class="space-y-3 hidden" aria-label="Sell Out Stock">
+        <div class="flex items-center justify-between">
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">कुल बोरी</label>
-            <input type="number" id="sell-bags" placeholder="0" min="1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
+            <h2 class="text-[16px] font-extrabold text-ink">Sell (Out) <span class="text-[13px] font-medium text-muted">/ माल बिक्री</span></h2>
+            <p class="text-[12px] text-muted">Deduct sold weight &amp; bori with party record</p>
           </div>
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">कुल वज़न (kg)</label>
-            <input type="number" id="sell-weight" placeholder="0.0" step="0.1" min="0.1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
-          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">- OUT</span>
         </div>
-        <button onclick="saveSale()" class="w-full bg-rose-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95">
-          <span class="material-icons">remove_circle</span> स्टॉक माइनस करें और बेचें
-        </button>
-      </div>
+
+        <form id="form-sell" class="bg-white rounded-2xl border border-line shadow-soft p-3.5 space-y-3" novalidate>
+          <div>
+            <label for="sell-party" class="block text-[12px] font-bold text-slate-700 mb-1">Party / Buyer Name / पार्टी का नाम <span class="text-rose-500">*</span></label>
+            <input id="sell-party" type="text" maxlength="100" required placeholder="e.g., Sharma Traders, Delhi..."
+              class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink placeholder:text-slate-400 placeholder:font-normal focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition" />
+          </div>
+
+          <div>
+            <label for="sell-material" class="block text-[12px] font-bold text-slate-700 mb-1">Material / माल चुनें <span class="text-rose-500">*</span></label>
+            <select id="sell-material" required
+              class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition"></select>
+          </div>
+
+          <div id="sell-sub-wrap" class="hidden">
+            <label for="sell-sub" class="block text-[12px] font-bold text-slate-700 mb-1">Sub-category / उप-श्रेणी</label>
+            <select id="sell-sub"
+              class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition"></select>
+          </div>
+
+          <!-- Live Available Stock Info -->
+          <div id="sell-avail-box" class="rounded-xl bg-slate-50 border border-line px-3 py-2 flex items-center justify-between gap-2 text-[12.5px]">
+            <span class="text-muted font-medium">Available Stock / उपलब्ध:</span>
+            <span id="sell-avail-text" class="font-extrabold text-ink tabular-nums">0 kg · 0 Bori</span>
+          </div>
+
+          <!-- Input Order: Weight (kg) FIRST, Bori SECOND -->
+          <div class="flex items-end gap-2.5">
+            <div class="flex-[1.7] min-w-0">
+              <label for="sell-weight" class="block text-[12px] font-bold text-slate-700 mb-1">Weight (kg) / वज़न <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <input id="sell-weight" type="number" inputmode="decimal" step="any" min="0.01" placeholder="0.00"
+                  class="w-full min-h-[52px] rounded-xl border-2 border-rose-200 bg-white pl-3.5 pr-10 text-[20px] font-extrabold text-ink tabular-nums placeholder:text-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20 outline-none transition" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-muted pointer-events-none">kg</span>
+              </div>
+            </div>
+            <div class="flex-1 min-w-[92px]">
+              <label for="sell-bori" class="block text-[12px] font-bold text-slate-700 mb-1">Bori / बोरी</label>
+              <input id="sell-bori" type="number" inputmode="numeric" step="1" min="0" value="1"
+                class="w-full min-h-[52px] rounded-xl border border-line bg-slate-50 px-3 text-[18px] font-extrabold text-amber-800 text-center tabular-nums focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="sell-note" class="block text-[12px] font-bold text-slate-700 mb-1">Note / Detail / विवरण <span class="text-muted font-normal">(optional)</span></label>
+            <input id="sell-note" type="text" maxlength="120" placeholder="Vehicle no., bill ref, remarks..."
+              class="w-full min-h-[42px] rounded-xl border border-line bg-slate-50 px-3 text-[13.5px] text-ink placeholder:text-slate-400 focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition" />
+          </div>
+
+          <div id="sell-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[12.5px] font-semibold text-rose-700"></div>
+
+          <button id="btn-sell-submit" type="submit"
+            class="w-full min-h-[48px] bg-rose-500 hover:bg-rose-600 active:scale-[0.99] text-white font-bold text-[15px] rounded-xl shadow-soft flex items-center justify-center gap-2 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 12h14"/>
+            </svg>
+            <span>Minus Stock &amp; Sell</span>
+          </button>
+        </form>
+      </section>
 
       <!-- TAB: HISTORY -->
-      <div id="tab-history" class="hidden p-4 space-y-3">
-        <div class="flex justify-between items-center mb-1">
-          <h2 class="font-bold text-slate-800 text-base">लेन-देन इतिहास</h2>
-          <button onclick="exportToExcel()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1">
-            <span class="material-icons text-sm">table_view</span> Excel डाउनलोड
+      <section id="tab-history" class="space-y-3 hidden" aria-label="Transaction History">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-[16px] font-extrabold text-ink">History <span class="text-[13px] font-medium text-muted">/ लेन-देन रिकॉर्ड</span></h2>
+            <p id="history-count-text" class="text-[12px] text-muted tabular-nums">0 transactions</p>
+          </div>
+          <button id="btn-export-excel" type="button"
+            class="min-h-[42px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-[12.5px] rounded-xl shadow-soft px-3.5 py-2 flex items-center gap-1.5 transition shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+              <path d="M8 13h8M8 17h8"/>
+            </svg>
+            <span>Export Excel (.xlsx)</span>
           </button>
         </div>
-        <div id="history-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
-      </div>
-    </div>
-  </main>
 
-  <!-- MODAL: ADD NEW MATERIAL -->
-  <div id="modal-category" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-lg">नया माल जोड़ें</h3>
-        <button onclick="closeModal('modal-category')" class="text-slate-400"><span class="material-icons">close</span></button>
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="History Filters">
+          <button type="button" data-hfilter="all" class="hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-ink text-white border-ink">
+            All
+          </button>
+          <button type="button" data-hfilter="in" class="hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-white text-slate-600 border-line hover:bg-slate-50">
+            Cutting (+ IN)
+          </button>
+          <button type="button" data-hfilter="out" class="hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-white text-slate-600 border-line hover:bg-slate-50">
+            Sales (- OUT)
+          </button>
+        </div>
+
+        <!-- Quick Search -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="history-search" type="search" placeholder="Search material, party or note..."
+            class="w-full min-h-[40px] rounded-xl border border-line bg-white pl-9 pr-3 text-[13px] text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition" />
+        </div>
+
+        <div id="history-list-container" class="space-y-2.5"></div>
+      </section>
+    </main>
+
+    <!-- Fixed 5-Icon Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg z-30 bg-white/95 backdrop-blur border-t border-line shadow-nav safe-bottom" aria-label="Bottom Navigation">
+      <div class="grid grid-cols-5 h-[60px]">
+        <button type="button" data-nav="stock" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-brand-600 transition active:scale-95">
+          <span class="nav-icon-wrap w-9 h-7 rounded-full flex items-center justify-center bg-brand-50">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+              <path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>
+            </svg>
+          </span>
+          <span class="text-[10.5px] font-bold leading-none">Stock</span>
+          <span class="text-[9px] leading-none opacity-80">स्टॉक</span>
+        </button>
+
+        <button type="button" data-nav="groups" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-ink transition active:scale-95">
+          <span class="nav-icon-wrap w-9 h-7 rounded-full flex items-center justify-center">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </span>
+          <span class="text-[10.5px] font-bold leading-none">Groups</span>
+          <span class="text-[9px] leading-none opacity-80">ग्रुप</span>
+        </button>
+
+        <button type="button" data-nav="cutting" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-ink transition active:scale-95 relative">
+          <span class="nav-icon-wrap w-9 h-7 rounded-full flex items-center justify-center relative">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"/>
+              <circle cx="6" cy="18" r="3"/>
+              <path d="M20 4 8.12 15.88"/>
+              <path d="M14.47 14.48 20 20"/>
+              <path d="M8.12 8.12 12 12"/>
+            </svg>
+            <span id="nav-cut-badge" class="hidden absolute -top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-blue-600 text-white text-[9.5px] font-extrabold flex items-center justify-center tabular-nums">0</span>
+          </span>
+          <span class="text-[10.5px] font-bold leading-none">Cutting</span>
+          <span class="text-[9px] leading-none opacity-80">कटिंग</span>
+        </button>
+
+        <button type="button" data-nav="sell" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-ink transition active:scale-95">
+          <span class="nav-icon-wrap w-9 h-7 rounded-full flex items-center justify-center">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 11H3m0 0 4-4m-4 4 4 4"/>
+              <path d="M21 5v14"/>
+              <path d="M13 17h4"/>
+            </svg>
+          </span>
+          <span class="text-[10.5px] font-bold leading-none">Sell</span>
+          <span class="text-[9px] leading-none opacity-80">बिक्री</span>
+        </button>
+
+        <button type="button" data-nav="history" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-ink transition active:scale-95">
+          <span class="nav-icon-wrap w-9 h-7 rounded-full flex items-center justify-center">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M12 7v5l3 2"/>
+            </svg>
+          </span>
+          <span class="text-[10.5px] font-bold leading-none">History</span>
+          <span class="text-[9px] leading-none opacity-80">हिस्ट्री</span>
+        </button>
       </div>
-      <div class="space-y-3">
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 inset-x-0 z-[100] hidden px-4 pointer-events-none">
+    <div id="toast-inner" class="mx-auto w-fit max-w-[92vw] flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-modal bg-ink text-white text-[13px] font-semibold animate-toast">
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-brand-400 shrink-0"></span>
+      <span id="toast-msg" class="break-words">Saved</span>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop & Container -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4 animate-fade">
+    <div id="modal-card" class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-modal border border-line max-h-[88vh] flex flex-col animate-modal overflow-hidden">
+      <div class="flex items-center justify-between px-4 pt-4 pb-3 border-b border-line shrink-0">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">माल का नाम</label>
-          <input type="text" id="new-cat-name" placeholder="उदा. Natural Dabba" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
+          <h3 id="modal-title" class="text-[16px] font-extrabold text-ink"></h3>
+          <p id="modal-subtitle" class="text-[12px] text-muted hidden mt-0.5"></p>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती बोरी</label>
-            <input type="number" id="new-cat-bags" value="0" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">शुरुआती वज़न kg</label>
-            <input type="number" id="new-cat-weight" value="0" step="0.1" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
-          </div>
-        </div>
+        <button id="modal-close" type="button" aria-label="Close modal"
+          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
       </div>
-      <button onclick="saveNewCategory()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl">सेव करें</button>
+      <div id="modal-body" class="p-4 overflow-y-auto flex-1"></div>
     </div>
   </div>
 
-  <!-- MODAL: EDIT MATERIAL -->
-  <div id="modal-edit" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-lg">स्टॉक एडिट करें (Edit)</h3>
-        <button onclick="closeModal('modal-edit')" class="text-slate-400"><span class="material-icons">close</span></button>
-      </div>
-      <input type="hidden" id="edit-old-name">
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">माल का नाम</label>
-          <input type="text" id="edit-name" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-semibold outline-none">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">बोरी (Bags)</label>
-            <input type="number" id="edit-bags" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">वज़न (kg)</label>
-            <input type="number" id="edit-weight" step="0.1" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold outline-none">
-          </div>
-        </div>
-      </div>
-      <button onclick="saveEditedStock()" class="w-full bg-blue-600 text-white font-bold py-2.5 rounded-xl">अपडेट करें</button>
-    </div>
-  </div>
-
-  <!-- MODAL: BACKUP & RESTORE -->
-  <div id="modal-backup" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="font-bold text-slate-800 text-lg flex items-center gap-1.5"><span class="material-icons text-teal-600">backup</span> बैकअप और रिस्टोर</h3>
-        <button onclick="closeModal('modal-backup')" class="text-slate-400"><span class="material-icons">close</span></button>
-      </div>
-      <p class="text-xs text-slate-500">फाइल सेव करते समय आप फ़ोल्डर चुन सकते हैं या WhatsApp/Drive पर शेयर कर सकते हैं।</p>
-      <div class="space-y-2.5">
-        <button onclick="backupData()" class="w-full bg-teal-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
-          <span class="material-icons">download</span> बैकअप सेव करें (.json)
-        </button>
-        <button onclick="exportToExcel()" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
-          <span class="material-icons">table_view</span> Excel बैकअप सेव करें (.xlsx)
-        </button>
-        <div class="border-t border-slate-100 my-2"></div>
-        <label class="block text-xs font-bold text-slate-600">बैकअप फ़ाइल चुनें (Restore):</label>
-        <input type="file" id="restore-file" accept=".json" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700">
-        <button onclick="restoreData()" class="w-full bg-slate-800 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-2">
-          <span class="material-icons">upload</span> डेटा रिस्टोर करें
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- Local offline SheetJS library -->
+  <script src="./vendor/xlsx.full.min.js"></script>
 
   <script>
-    let appData = {
-      stock: {},
-      history: [],
-      tempCutting: []
-    };
+    (function () {
+      'use strict';
 
-    function loadData() {
-      const saved = localStorage.getItem('plastic_stock_data_v1');
-      if (saved) {
-        try {
-          appData = JSON.parse(saved);
-          if (!appData.stock) appData.stock = {};
-          if (!appData.history) appData.history = [];
-          if (!appData.tempCutting) appData.tempCutting = [];
-        } catch(e) {}
+      const STORAGE_KEY = 'psm_state_v1';
+
+      // ---------- Utility helpers ----------
+      const uid = (prefix) =>
+        `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+      const round2 = (n) => {
+        const val = Number(n);
+        if (!Number.isFinite(val)) return 0;
+        return Math.round((val + Number.EPSILON) * 100) / 100;
+      };
+
+      const toInt = (n) => {
+        const val = Math.floor(Number(n));
+        if (!Number.isFinite(val) || val < 0) return 0;
+        return val;
+      };
+
+      const formatKg = (n) => {
+        const r = round2(n);
+        if (Math.abs(r) < 0.005) return '0';
+        return Number.isInteger(r) ? r.toLocaleString('en-IN') : r.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+      };
+
+      const formatBori = (n) => `${toInt(n).toLocaleString('en-IN')} Bori`;
+
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const formatDateTime = (iso) => {
+        const d = iso ? new Date(iso) : new Date();
+        if (Number.isNaN(d.getTime())) return '';
+        return d.toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        });
+      };
+
+      const fileDateStamp = () => {
+        const d = new Date();
+        const pad = (x) => String(x).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+      };
+
+      // ---------- Default Starter Data (first launch only) ----------
+      function getInitialSeedState() {
+        const now = new Date();
+        const t = (minsAgo) => new Date(now.getTime() - minsAgo * 60000).toISOString();
+        return {
+          version: 1,
+          stock: [
+            {
+              id: 'mat_kandul',
+              name: 'Kandul Scrap',
+              directWeight: 0,
+              directBori: 0,
+              subcategories: [
+                { id: 'sub_kandul_white', name: 'White Kandul', weight: 185.5, bori: 6 },
+                { id: 'sub_kandul_gray', name: 'Gray Kandul', weight: 124, bori: 4 },
+              ],
+            },
+            { id: 'mat_kpp', name: 'Kpp', directWeight: 240, directBori: 8, subcategories: [] },
+            { id: 'mat_nhd', name: 'NHD', directWeight: 162.5, directBori: 5, subcategories: [] },
+            { id: 'mat_npp', name: 'Npp', directWeight: 95, directBori: 3, subcategories: [] },
+            { id: 'mat_rd', name: 'Rd', directWeight: 118, directBori: 4, subcategories: [] },
+            { id: 'mat_tv', name: 'Tv', directWeight: 74, directBori: 3, subcategories: [] },
+            { id: 'mat_abs', name: 'Abs', directWeight: 88.5, directBori: 3, subcategories: [] },
+          ],
+          groups: [
+            {
+              id: 'grp_kandul_mix',
+              name: 'Kandul Mix',
+              items: [{ type: 'material', materialId: 'mat_kandul' }],
+            },
+            {
+              id: 'grp_dispatch_a',
+              name: 'Dispatch Lot A',
+              items: [
+                { type: 'sub', materialId: 'mat_kandul', subId: 'sub_kandul_white' },
+                { type: 'material', materialId: 'mat_kpp' },
+                { type: 'material', materialId: 'mat_nhd' },
+              ],
+            },
+          ],
+          history: [
+            {
+              id: 'hist_seed_1',
+              type: 'in',
+              materialId: 'mat_kandul',
+              materialName: 'Kandul Scrap',
+              subId: 'sub_kandul_white',
+              subName: 'White Kandul',
+              weight: 31.5,
+              bori: 1,
+              note: 'Morning white lot',
+              party: '',
+              timestamp: t(180),
+            },
+            {
+              id: 'hist_seed_2',
+              type: 'out',
+              materialId: 'mat_kpp',
+              materialName: 'Kpp',
+              subId: '',
+              subName: '',
+              weight: 60,
+              bori: 2,
+              note: 'Tempo dispatch',
+              party: 'Shree Ganesh Plastics',
+              timestamp: t(65),
+            },
+          ],
+          tempCutting: [],
+        };
       }
-      renderAll();
-    }
 
-    function saveData() {
-      localStorage.setItem('plastic_stock_data_v1', JSON.stringify(appData));
-      renderAll();
-    }
+      // ---------- State sanitization & persistence ----------
+      function sanitizeState(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        if (!Array.isArray(raw.stock)) return null;
 
-    function renderAll() {
-      let totalWeight = 0, totalBags = 0;
-      Object.values(appData.stock).forEach(item => {
-        totalWeight += parseFloat(item.weight || 0);
-        totalBags += parseInt(item.bags || 0);
-      });
-      document.getElementById('sum-weight').innerText = totalWeight.toFixed(1);
-      document.getElementById('sum-bags').innerText = totalBags;
+        const stock = raw.stock
+          .filter((m) => m && typeof m === 'object' && typeof m.name === 'string' && m.name.trim())
+          .map((m) => {
+            const subs = Array.isArray(m.subcategories)
+              ? m.subcategories
+                  .filter((s) => s && typeof s === 'object' && typeof s.name === 'string' && s.name.trim())
+                  .map((s) => ({
+                    id: typeof s.id === 'string' && s.id ? s.id : uid('sub'),
+                    name: s.name.trim(),
+                    weight: Math.max(0, round2(s.weight ?? 0)),
+                    bori: toInt(s.bori ?? 0),
+                  }))
+              : [];
+            return {
+              id: typeof m.id === 'string' && m.id ? m.id : uid('mat'),
+              name: m.name.trim(),
+              directWeight: Math.max(0, round2(m.directWeight ?? m.weight ?? 0)),
+              directBori: toInt(m.directBori ?? m.bori ?? 0),
+              subcategories: subs,
+            };
+          });
 
-      const cutSelect = document.getElementById('cut-material');
-      const sellSelect = document.getElementById('sell-material');
-      const curCut = cutSelect.value, curSell = sellSelect.value;
-      cutSelect.innerHTML = '';
-      sellSelect.innerHTML = '';
+        const groups = Array.isArray(raw.groups)
+          ? raw.groups
+              .filter((g) => g && typeof g === 'object' && typeof g.name === 'string' && g.name.trim())
+              .map((g) => ({
+                id: typeof g.id === 'string' && g.id ? g.id : uid('grp'),
+                name: g.name.trim(),
+                items: Array.isArray(g.items)
+                  ? g.items.filter((it) => it && typeof it === 'object' && typeof it.materialId === 'string')
+                  : [],
+              }))
+          : [];
 
-      const keys = Object.keys(appData.stock);
-      keys.forEach(name => {
-        cutSelect.add(new Option(name, name));
-        sellSelect.add(new Option(name, name));
-      });
-      if (curCut && appData.stock[curCut]) cutSelect.value = curCut;
-      if (curSell && appData.stock[curSell]) sellSelect.value = curSell;
+        const history = Array.isArray(raw.history)
+          ? raw.history
+              .filter((h) => h && typeof h === 'object' && (h.type === 'in' || h.type === 'out'))
+              .map((h) => ({
+                id: typeof h.id === 'string' && h.id ? h.id : uid('hist'),
+                type: h.type,
+                materialId: typeof h.materialId === 'string' ? h.materialId : '',
+                materialName: typeof h.materialName === 'string' ? h.materialName : 'Unknown',
+                subId: typeof h.subId === 'string' ? h.subId : '',
+                subName: typeof h.subName === 'string' ? h.subName : '',
+                weight: Math.max(0, round2(h.weight ?? 0)),
+                bori: toInt(h.bori ?? 0),
+                note: typeof h.note === 'string' ? h.note : '',
+                party: typeof h.party === 'string' ? h.party : '',
+                timestamp: typeof h.timestamp === 'string' ? h.timestamp : new Date().toISOString(),
+              }))
+          : [];
 
-      // Stock List
-      const stockList = document.getElementById('stock-list');
-      stockList.innerHTML = '';
-      if (keys.length === 0) {
-        stockList.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">कोई माल नहीं है। ऊपर '+ नया माल जोड़ें' पर क्लिक करके जोड़ें।</p>`;
-      } else {
-        Object.entries(appData.stock).forEach(([name, data]) => {
-          const safeName = name.replace(/'/g, "\\'");
-          stockList.innerHTML += `
-            <div class="flex justify-between items-center p-3 bg-slate-50 border border-slate-100 rounded-xl">
-              <div class="flex items-center gap-2.5">
-                <span class="material-icons text-teal-600">layers</span>
-                <div>
-                  <p class="font-bold text-slate-800 text-sm">${name}</p>
-                  <p class="text-xs text-slate-500">${data.bags} बोरी | <strong class="text-slate-800">${parseFloat(data.weight).toFixed(1)} kg</strong></p>
+        const tempCutting = Array.isArray(raw.tempCutting)
+          ? raw.tempCutting
+              .filter((c) => c && typeof c === 'object' && typeof c.materialId === 'string')
+              .map((c) => ({
+                id: typeof c.id === 'string' && c.id ? c.id : uid('cut'),
+                materialId: c.materialId,
+                materialName: typeof c.materialName === 'string' ? c.materialName : '',
+                subId: typeof c.subId === 'string' ? c.subId : '',
+                subName: typeof c.subName === 'string' ? c.subName : '',
+                weight: Math.max(0, round2(c.weight ?? 0)),
+                bori: toInt(c.bori ?? 1),
+                note: typeof c.note === 'string' ? c.note : '',
+                timestamp: typeof c.timestamp === 'string' ? c.timestamp : new Date().toISOString(),
+              }))
+          : [];
+
+        return { version: 1, stock, groups, history, tempCutting };
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === null) {
+            const seed = getInitialSeedState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+            return seed;
+          }
+          const parsed = JSON.parse(saved);
+          return sanitizeState(parsed) || getInitialSeedState();
+        } catch (err) {
+          console.error('Failed to read localStorage:', err);
+          return getInitialSeedState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save localStorage:', err);
+          showToast('Storage error — please backup data', 'error');
+        }
+      }
+
+      // ---------- Runtime App State ----------
+      let state = loadState();
+      let activeTab = 'stock';
+      let stockSegment = 'all'; // 'all' | 'groups'
+      let expandedMaterials = new Set();
+      let historyFilter = 'all'; // 'all' | 'in' | 'out'
+      let historySearch = '';
+      let toastTimer = null;
+
+      // ---------- Calculation Helpers ----------
+      function getMaterialById(id) {
+        return state.stock.find((m) => m.id === id) || null;
+      }
+
+      function getSubById(mat, subId) {
+        if (!mat || !subId) return null;
+        return mat.subcategories.find((s) => s.id === subId) || null;
+      }
+
+      function getMaterialTotals(mat) {
+        const directWeight = round2(mat.directWeight);
+        const directBori = toInt(mat.directBori);
+        let subWeight = 0;
+        let subBori = 0;
+        for (const s of mat.subcategories) {
+          subWeight += Number(s.weight) || 0;
+          subBori += toInt(s.bori);
+        }
+        subWeight = round2(subWeight);
+        return {
+          directWeight,
+          directBori,
+          subWeight,
+          subBori,
+          totalWeight: round2(directWeight + subWeight),
+          totalBori: directBori + subBori,
+        };
+      }
+
+      function getGroupTotals(group) {
+        let totalWeight = 0;
+        let totalBori = 0;
+        const tags = [];
+        const coveredMaterials = new Set();
+        const seenKeys = new Set();
+
+        // First pass: whole materials
+        for (const item of group.items || []) {
+          if (item.type === 'material') {
+            const mat = getMaterialById(item.materialId);
+            if (!mat || coveredMaterials.has(mat.id)) continue;
+            coveredMaterials.add(mat.id);
+            const t = getMaterialTotals(mat);
+            totalWeight += t.totalWeight;
+            totalBori += t.totalBori;
+            tags.push(mat.subcategories.length > 0 ? `${mat.name} (All)` : mat.name);
+          }
+        }
+
+        // Second pass: specific sub-categories & direct stock
+        for (const item of group.items || []) {
+          if (item.type === 'material') continue;
+          const mat = getMaterialById(item.materialId);
+          if (!mat || coveredMaterials.has(mat.id)) continue;
+
+          if (item.type === 'direct') {
+            const key = `direct:${mat.id}`;
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            totalWeight += round2(mat.directWeight);
+            totalBori += toInt(mat.directBori);
+            tags.push(`${mat.name} (Direct)`);
+          } else if (item.type === 'sub') {
+            const sub = getSubById(mat, item.subId);
+            if (!sub) continue;
+            const key = `sub:${mat.id}:${sub.id}`;
+            if (seenKeys.has(key)) continue;
+            seenKeys.add(key);
+            totalWeight += round2(sub.weight);
+            totalBori += toInt(sub.bori);
+            tags.push(`${mat.name} › ${sub.name}`);
+          }
+        }
+
+        return {
+          totalWeight: round2(totalWeight),
+          totalBori: toInt(totalBori),
+          tags,
+        };
+      }
+
+      function pruneDanglingReferences() {
+        const matMap = new Map(state.stock.map((m) => [m.id, m]));
+        for (const g of state.groups) {
+          g.items = (g.items || []).filter((it) => {
+            const mat = matMap.get(it.materialId);
+            if (!mat) return false;
+            if (it.type === 'sub') {
+              return mat.subcategories.some((s) => s.id === it.subId);
+            }
+            return true;
+          });
+        }
+        state.tempCutting = state.tempCutting.filter((c) => {
+          const mat = matMap.get(c.materialId);
+          if (!mat) return false;
+          if (c.subId && !mat.subcategories.some((s) => s.id === c.subId)) return false;
+          return true;
+        });
+      }
+
+      // ---------- Toast & Modal System ----------
+      function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toast-msg');
+        const dot = document.getElementById('toast-dot');
+        if (!toast || !msg || !dot) return;
+
+        msg.textContent = message;
+        dot.className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (
+          type === 'error' ? 'bg-rose-400' :
+          type === 'info' ? 'bg-blue-400' :
+          type === 'warn' ? 'bg-amber-400' : 'bg-brand-400'
+        );
+
+        toast.classList.remove('hidden');
+        const inner = document.getElementById('toast-inner');
+        inner.classList.remove('animate-toast');
+        void inner.offsetWidth;
+        inner.classList.add('animate-toast');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      function openModal(title, bodyHtml, subtitle = '') {
+        const root = document.getElementById('modal-root');
+        const t = document.getElementById('modal-title');
+        const sub = document.getElementById('modal-subtitle');
+        const body = document.getElementById('modal-body');
+
+        t.textContent = title;
+        if (subtitle) {
+          sub.textContent = subtitle;
+          sub.classList.remove('hidden');
+        } else {
+          sub.classList.add('hidden');
+        }
+        body.innerHTML = bodyHtml;
+        root.classList.remove('hidden');
+        root.classList.add('flex');
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        root.classList.add('hidden');
+        root.classList.remove('flex');
+      }
+
+      function openConfirm({ title, message, confirmText = 'Delete', danger = true, onConfirm }) {
+        const html = `
+          <p class="text-[14px] text-slate-600 leading-relaxed mb-5">${escapeHtml(message)}</p>
+          <div class="flex items-center gap-2.5">
+            <button type="button" id="cf-cancel" class="flex-1 min-h-[44px] rounded-xl border border-line bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[14px] transition">Cancel</button>
+            <button type="button" id="cf-ok" class="flex-1 min-h-[44px] rounded-xl ${danger ? 'bg-rose-500 hover:bg-rose-600' : 'bg-brand-600 hover:bg-brand-700'} text-white font-bold text-[14px] transition">${escapeHtml(confirmText)}</button>
+          </div>
+        `;
+        openModal(title, html);
+        document.getElementById('cf-cancel').onclick = closeModal;
+        document.getElementById('cf-ok').onclick = () => {
+          closeModal();
+          onConfirm();
+        };
+      }
+
+      // ---------- Navigation ----------
+      function switchTab(tab) {
+        activeTab = tab;
+        const tabs = ['stock', 'groups', 'cutting', 'sell', 'history'];
+        for (const t of tabs) {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        }
+        document.getElementById('cutting-sticky-bar').classList.toggle('hidden', tab !== 'cutting');
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isActive = btn.dataset.nav === tab;
+          btn.classList.toggle('text-brand-600', isActive);
+          btn.classList.toggle('text-slate-500', !isActive);
+          const wrap = btn.querySelector('.nav-icon-wrap');
+          if (wrap) wrap.classList.toggle('bg-brand-50', isActive);
+        });
+
+        renderActiveTab();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function renderAll() {
+        renderCuttingNavBadge();
+        renderStockTab();
+        renderGroupsList(document.getElementById('groups-list-container'));
+        renderCuttingFormOptions();
+        renderCuttingTempList();
+        renderSellFormOptions();
+        renderHistoryTab();
+      }
+
+      function renderActiveTab() {
+        renderCuttingNavBadge();
+        if (activeTab === 'stock') renderStockTab();
+        else if (activeTab === 'groups') renderGroupsList(document.getElementById('groups-list-container'));
+        else if (activeTab === 'cutting') {
+          renderCuttingFormOptions();
+          renderCuttingTempList();
+        } else if (activeTab === 'sell') {
+          renderSellFormOptions();
+        } else if (activeTab === 'history') {
+          renderHistoryTab();
+        }
+      }
+
+      function renderCuttingNavBadge() {
+        const badge = document.getElementById('nav-cut-badge');
+        const count = state.tempCutting.length;
+        if (count > 0) {
+          badge.textContent = count > 99 ? '99+' : String(count);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      // ---------- A. STOCK TAB ----------
+      function renderStockTab() {
+        const segAll = document.getElementById('seg-all-stock');
+        const segGrp = document.getElementById('seg-groups');
+        const allWrap = document.getElementById('stock-all-container');
+        const grpWrap = document.getElementById('stock-groups-container');
+
+        const isAll = stockSegment === 'all';
+        segAll.setAttribute('aria-selected', String(isAll));
+        segGrp.setAttribute('aria-selected', String(!isAll));
+
+        segAll.className = isAll
+          ? 'min-h-[38px] rounded-lg text-[13px] font-bold transition bg-white text-ink shadow-soft'
+          : 'min-h-[38px] rounded-lg text-[13px] font-semibold transition text-muted hover:text-ink';
+        segGrp.className = !isAll
+          ? 'min-h-[38px] rounded-lg text-[13px] font-bold transition bg-white text-ink shadow-soft'
+          : 'min-h-[38px] rounded-lg text-[13px] font-semibold transition text-muted hover:text-ink';
+
+        allWrap.classList.toggle('hidden', !isAll);
+        grpWrap.classList.toggle('hidden', isAll);
+
+        if (!isAll) {
+          renderGroupsList(grpWrap, true);
+          return;
+        }
+
+        if (state.stock.length === 0) {
+          allWrap.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </div>
+              <p class="font-bold text-ink text-[15px]">No stock materials yet</p>
+              <p class="text-[12.5px] text-muted mt-1">Tap <strong>+ New Stock / + नया माल जोड़ें</strong> above to add your first material.</p>
+            </div>
+          `;
+          return;
+        }
+
+        allWrap.innerHTML = state.stock.map((mat) => {
+          const totals = getMaterialTotals(mat);
+          const isOpen = expandedMaterials.has(mat.id);
+          const subCount = mat.subcategories.length;
+
+          const subRows = mat.subcategories.map((sub) => `
+            <div class="flex items-center justify-between gap-2 py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200/75">
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-bold text-slate-800 truncate">${escapeHtml(sub.name)}</p>
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                  <span class="text-[13px] font-extrabold text-ink tabular-nums">${formatKg(sub.weight)} kg</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(sub.bori)}</span>
                 </div>
               </div>
-              <div class="flex items-center gap-1">
-                <button onclick="openEditStock('${safeName}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit">
-                  <span class="material-icons text-lg">edit</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="edit-sub" data-mat="${escapeHtml(mat.id)}" data-sub="${escapeHtml(sub.id)}" aria-label="Edit sub-category ${escapeHtml(sub.name)}"
+                  class="w-9 h-9 rounded-lg bg-white border border-line hover:border-brand-300 hover:text-brand-700 text-slate-500 flex items-center justify-center transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
                 </button>
-                <button onclick="deleteStock('${safeName}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg" title="Delete">
-                  <span class="material-icons text-lg">delete</span>
+                <button type="button" data-action="del-sub" data-mat="${escapeHtml(mat.id)}" data-sub="${escapeHtml(sub.id)}" aria-label="Delete sub-category ${escapeHtml(sub.name)}"
+                  class="w-9 h-9 rounded-lg bg-white border border-line hover:border-rose-300 hover:text-rose-600 text-slate-500 flex items-center justify-center transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                 </button>
               </div>
             </div>
+          `).join('');
+
+          const directRow = subCount > 0 ? `
+            <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+              <div class="min-w-0">
+                <p class="text-[12px] font-bold text-emerald-800">Direct / Main Stock <span class="font-medium text-emerald-700">(मुख्य स्टॉक)</span></p>
+                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span class="text-[12.5px] font-extrabold text-ink tabular-nums">${formatKg(totals.directWeight)} kg</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(totals.directBori)}</span>
+                </div>
+              </div>
+              <button type="button" data-action="edit-mat" data-mat="${escapeHtml(mat.id)}" class="text-[11.5px] font-bold text-brand-700 px-2.5 py-1.5 rounded-lg bg-white border border-brand-200 hover:bg-brand-50 transition shrink-0">
+                Edit
+              </button>
+            </div>
+          ` : '';
+
+          return `
+            <article class="bg-white rounded-2xl border border-line shadow-soft overflow-hidden transition">
+              <div class="p-3.5 flex items-center justify-between gap-2">
+                <button type="button" data-action="toggle-mat" data-mat="${escapeHtml(mat.id)}" class="flex-1 min-w-0 text-left flex items-center gap-2.5 py-0.5">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <h3 class="text-[15.5px] font-extrabold text-ink truncate">${escapeHtml(mat.name)}</h3>
+                      ${subCount > 0 ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 shrink-0">${subCount} sub</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span class="text-[17px] leading-none font-extrabold text-brand-700 tabular-nums">${formatKg(totals.totalWeight)} <span class="text-[12px] font-bold text-muted">kg</span></span>
+                      <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(totals.totalBori)}</span>
+                    </div>
+                  </div>
+                </button>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-mat" data-mat="${escapeHtml(mat.id)}" aria-label="Edit ${escapeHtml(mat.name)}" title="Edit"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" data-action="del-mat" data-mat="${escapeHtml(mat.id)}" aria-label="Delete ${escapeHtml(mat.name)}" title="Delete"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                  <button type="button" data-action="toggle-mat" data-mat="${escapeHtml(mat.id)}" aria-label="Toggle sub-categories for ${escapeHtml(mat.name)}" title="Sub-categories"
+                    class="w-9 h-9 rounded-xl border border-line bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition">
+                    <svg class="w-4 h-4 chevron-icon ${isOpen ? 'rotated' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Expandable Sub-category Section -->
+              <div class="accordion-content ${isOpen ? 'open' : ''}">
+                <div class="accordion-inner">
+                  <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11.5px] font-bold uppercase tracking-wide text-muted">Sub-categories / उप-श्रेणियाँ</span>
+                      <button type="button" data-action="add-sub" data-mat="${escapeHtml(mat.id)}"
+                        class="min-h-[32px] px-2.5 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 font-bold text-[12px] flex items-center gap-1 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        <span>Add Sub-category</span>
+                      </button>
+                    </div>
+                    ${directRow}
+                    ${subCount > 0 ? subRows : `<p class="text-[12px] text-muted py-1.5">No sub-categories yet. Optional — add e.g. White / Gray varieties.</p>`}
+                  </div>
+                </div>
+              </div>
+            </article>
           `;
-        });
+        }).join('');
       }
 
-      // Temp Cutting List
-      const tempBoriList = document.getElementById('temp-bori-list');
-      if (appData.tempCutting.length === 0) {
-        tempBoriList.innerHTML = `<p class="text-slate-400 text-center py-4 text-xs">अभी कोई बोरी नहीं जोड़ी गई है</p>`;
-        document.getElementById('temp-count').innerText = '0';
-        document.getElementById('temp-total-bori').innerText = '0';
-        document.getElementById('temp-total-weight').innerText = '0.0';
-      } else {
-        tempBoriList.innerHTML = '';
-        let sumW = 0;
-        appData.tempCutting.forEach((item, idx) => {
-          sumW += parseFloat(item.weight);
-          tempBoriList.innerHTML += `
-            <div class="flex justify-between items-center bg-white p-2 border border-slate-100 rounded-lg text-xs font-semibold">
-              <span>बोरी #${item.boriNum}</span>
-              <div class="flex items-center gap-2">
-                <span class="text-emerald-700 font-bold">${item.weight} kg</span>
-                <button onclick="removeTempBori(${idx})" class="text-rose-500 p-1"><span class="material-icons text-sm">delete</span></button>
+      function openMaterialModal(matId = null) {
+        const mat = matId ? getMaterialById(matId) : null;
+        const hasSubs = mat && mat.subcategories.length > 0;
+        const title = mat ? 'Edit Material / माल बदलें' : 'Add New Stock / नया माल जोड़ें';
+        const subtitle = hasSubs
+          ? 'This material has sub-categories. Weight & Bori below update its Direct stock only.'
+          : 'Parent total automatically includes any sub-categories added later.';
+
+        const html = `
+          <form id="mf-form" class="space-y-3.5" novalidate>
+            <div>
+              <label for="mf-name" class="block text-[12px] font-bold text-slate-700 mb-1">Material Name / माल का नाम <span class="text-rose-500">*</span></label>
+              <input id="mf-name" type="text" maxlength="60" required value="${mat ? escapeHtml(mat.name) : ''}" placeholder="e.g., Kandul Scrap, Kpp, NHD..."
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14.5px] font-semibold text-ink focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+            </div>
+            <div class="flex items-end gap-2.5">
+              <div class="flex-[1.6]">
+                <label for="mf-weight" class="block text-[12px] font-bold text-slate-700 mb-1">${hasSubs ? 'Direct Weight (kg)' : 'Weight (kg) / वज़न'}</label>
+                <input id="mf-weight" type="number" inputmode="decimal" step="any" min="0" value="${mat ? round2(mat.directWeight) : ''}" placeholder="0"
+                  class="w-full min-h-[48px] rounded-xl border border-line bg-white px-3 text-[17px] font-extrabold text-ink tabular-nums focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
               </div>
-            </div>`;
-        });
-        document.getElementById('temp-count').innerText = appData.tempCutting.length;
-        document.getElementById('temp-total-bori').innerText = appData.tempCutting.length;
-        document.getElementById('temp-total-weight').innerText = sumW.toFixed(1);
-      }
-
-      // History List
-      const histList = document.getElementById('history-list');
-      histList.innerHTML = '';
-      if (appData.history.length === 0) {
-        histList.innerHTML = `<p class="text-slate-400 text-center py-8 text-xs">कोई रिकॉर्ड मौजूद नहीं है</p>`;
-      } else {
-        [...appData.history].reverse().forEach(item => {
-          const isIn = item.type === 'IN';
-          histList.innerHTML += `
-            <div class="p-3 bg-slate-50 border border-slate-100 rounded-xl space-y-1 text-xs">
-              <div class="flex justify-between items-center">
-                <span class="font-bold text-slate-800">${item.material}</span>
-                <span class="${isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} px-2 py-0.5 rounded-full font-bold text-[10px]">
-                  ${isIn ? '+ CUTTING IN' : '- SALE OUT'}
-                </span>
+              <div class="flex-1">
+                <label for="mf-bori" class="block text-[12px] font-bold text-slate-700 mb-1">${hasSubs ? 'Direct Bori' : 'Bori / बोरी'}</label>
+                <input id="mf-bori" type="number" inputmode="numeric" step="1" min="0" value="${mat ? toInt(mat.directBori) : ''}" placeholder="0"
+                  class="w-full min-h-[48px] rounded-xl border border-line bg-slate-50 px-3 text-[17px] font-extrabold text-amber-800 text-center tabular-nums focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
               </div>
-              <div class="flex justify-between text-slate-500 font-medium">
-                <span>${item.bags} बोरी | ${item.weight} kg</span>
-                <span>${item.date}</span>
+            </div>
+            <div id="mf-err" class="hidden text-[12.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" id="mf-cancel" class="flex-1 min-h-[46px] rounded-xl border border-line bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[14px]">Cancel</button>
+              <button type="submit" class="flex-[1.5] min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[14px] shadow-soft">${mat ? 'Save Changes' : 'Add Material'}</button>
+            </div>
+          </form>
+        `;
+
+        openModal(title, html, subtitle);
+        setTimeout(() => document.getElementById('mf-name')?.focus(), 80);
+        document.getElementById('mf-cancel').onclick = closeModal;
+
+        document.getElementById('mf-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('mf-name').value.trim();
+          const weight = Math.max(0, round2(document.getElementById('mf-weight').value || 0));
+          const bori = toInt(document.getElementById('mf-bori').value || 0);
+          const errEl = document.getElementById('mf-err');
+
+          if (!name) {
+            errEl.textContent = 'Please enter a material name.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const duplicate = state.stock.some((m) => m.name.toLowerCase() === name.toLowerCase() && (!mat || m.id !== mat.id));
+          if (duplicate) {
+            errEl.textContent = 'A material with this name already exists.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (mat) {
+            mat.name = name;
+            mat.directWeight = weight;
+            mat.directBori = bori;
+            // Sync name in pending cutting entries if present
+            state.tempCutting.forEach((c) => {
+              if (c.materialId === mat.id) c.materialName = name;
+            });
+            showToast(`Updated ${name}`);
+          } else {
+            const newMat = { id: uid('mat'), name, directWeight: weight, directBori: bori, subcategories: [] };
+            state.stock.push(newMat);
+            stockSegment = 'all';
+            showToast(`Added ${name}`);
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        };
+      }
+
+      function openSubModal(matId, subId = null) {
+        const mat = getMaterialById(matId);
+        if (!mat) return;
+        const sub = subId ? getSubById(mat, subId) : null;
+        const title = sub ? 'Edit Sub-category' : 'Add Sub-category / उप-श्रेणी';
+        const subtitle = `Inside ${mat.name} — auto-adds to parent total`;
+
+        const html = `
+          <form id="sf-form" class="space-y-3.5" novalidate>
+            <div>
+              <label for="sf-name" class="block text-[12px] font-bold text-slate-700 mb-1">Sub-category Name <span class="text-rose-500">*</span></label>
+              <input id="sf-name" type="text" maxlength="60" required value="${sub ? escapeHtml(sub.name) : ''}" placeholder="e.g., White Kandul, Gray Kandul..."
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14.5px] font-semibold text-ink focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+            </div>
+            <div class="flex items-end gap-2.5">
+              <div class="flex-[1.6]">
+                <label for="sf-weight" class="block text-[12px] font-bold text-slate-700 mb-1">Weight (kg) / वज़न</label>
+                <input id="sf-weight" type="number" inputmode="decimal" step="any" min="0" value="${sub ? round2(sub.weight) : ''}" placeholder="0"
+                  class="w-full min-h-[48px] rounded-xl border border-line bg-white px-3 text-[17px] font-extrabold text-ink tabular-nums focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
               </div>
-              ${item.party ? `<div class="text-[11px] text-teal-700 font-bold">पार्टी: ${item.party}</div>` : ''}
-            </div>`;
-        });
+              <div class="flex-1">
+                <label for="sf-bori" class="block text-[12px] font-bold text-slate-700 mb-1">Bori / बोरी</label>
+                <input id="sf-bori" type="number" inputmode="numeric" step="1" min="0" value="${sub ? toInt(sub.bori) : ''}" placeholder="0"
+                  class="w-full min-h-[48px] rounded-xl border border-line bg-slate-50 px-3 text-[17px] font-extrabold text-amber-800 text-center tabular-nums focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+              </div>
+            </div>
+            <div id="sf-err" class="hidden text-[12.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" id="sf-cancel" class="flex-1 min-h-[46px] rounded-xl border border-line bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[14px]">Cancel</button>
+              <button type="submit" class="flex-[1.5] min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[14px] shadow-soft">${sub ? 'Save Changes' : 'Add Sub-category'}</button>
+            </div>
+          </form>
+        `;
+
+        openModal(title, html, subtitle);
+        setTimeout(() => document.getElementById('sf-name')?.focus(), 80);
+        document.getElementById('sf-cancel').onclick = closeModal;
+
+        document.getElementById('sf-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('sf-name').value.trim();
+          const weight = Math.max(0, round2(document.getElementById('sf-weight').value || 0));
+          const bori = toInt(document.getElementById('sf-bori').value || 0);
+          const errEl = document.getElementById('sf-err');
+
+          if (!name) {
+            errEl.textContent = 'Please enter a sub-category name.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const dup = mat.subcategories.some((s) => s.name.toLowerCase() === name.toLowerCase() && (!sub || s.id !== sub.id));
+          if (dup) {
+            errEl.textContent = 'Sub-category already exists in this material.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (sub) {
+            sub.name = name;
+            sub.weight = weight;
+            sub.bori = bori;
+            state.tempCutting.forEach((c) => {
+              if (c.materialId === mat.id && c.subId === sub.id) c.subName = name;
+            });
+            showToast(`Updated ${name}`);
+          } else {
+            mat.subcategories.push({ id: uid('sub'), name, weight, bori });
+            expandedMaterials.add(mat.id);
+            showToast(`Added ${name} to ${mat.name}`);
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        };
       }
-    }
 
-    function switchTab(tab) {
-      ['stock', 'cutting', 'sell', 'history'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.add('hidden');
-        document.getElementById(`nav-${t}`).classList.remove('text-emerald-600', 'border-emerald-600');
-        document.getElementById(`nav-${t}`).classList.add('text-slate-500', 'border-transparent');
-      });
-      document.getElementById(`tab-${tab}`).classList.remove('hidden');
-      document.getElementById(`nav-${tab}`).classList.add('text-emerald-600', 'border-emerald-600');
-    }
+      // ---------- B. GROUPS TAB ----------
+      function renderGroupsList(container, showCreateBtn = false) {
+        if (!container) return;
 
-    // Add New Stock
-    function openAddCategory() {
-      document.getElementById('new-cat-name').value = '';
-      document.getElementById('new-cat-bags').value = '0';
-      document.getElementById('new-cat-weight').value = '0';
-      document.getElementById('modal-category').classList.remove('hidden');
-    }
+        const createCta = showCreateBtn ? `
+          <button type="button" data-action="create-group"
+            class="w-full min-h-[42px] rounded-xl border border-dashed border-brand-400 bg-brand-50/70 hover:bg-brand-50 text-brand-700 font-bold text-[13.5px] flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>+ Create Group / + ग्रुप बनाएं</span>
+          </button>
+        ` : '';
 
-    function saveNewCategory() {
-      const name = document.getElementById('new-cat-name').value.trim();
-      const bags = parseInt(document.getElementById('new-cat-bags').value) || 0;
-      const weight = parseFloat(document.getElementById('new-cat-weight').value) || 0;
-      if (!name) { alert('कृपया माल का नाम लिखें!'); return; }
-      if (appData.stock[name]) { alert('यह माल पहले से मौजूद है!'); return; }
-      appData.stock[name] = { bags, weight };
-      closeModal('modal-category');
-      saveData();
-    }
+        if (state.groups.length === 0) {
+          container.innerHTML = createCta + `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <p class="font-bold text-ink text-[15px]">No groups created yet</p>
+              <p class="text-[12.5px] text-muted mt-1">Combine materials or sub-categories (e.g., Dispatch Lot A) to track live combined stock.</p>
+            </div>
+          `;
+          return;
+        }
 
-    // Edit Stock
-    function openEditStock(name) {
-      document.getElementById('edit-old-name').value = name;
-      document.getElementById('edit-name').value = name;
-      document.getElementById('edit-bags').value = appData.stock[name].bags;
-      document.getElementById('edit-weight').value = appData.stock[name].weight;
-      document.getElementById('modal-edit').classList.remove('hidden');
-    }
+        const cards = state.groups.map((g) => {
+          const totals = getGroupTotals(g);
+          const tagsHtml = totals.tags.length > 0
+            ? totals.tags.map((t) => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80">${escapeHtml(t)}</span>`).join('')
+            : `<span class="text-[11.5px] text-muted">No items selected</span>`;
 
-    function saveEditedStock() {
-      const oldName = document.getElementById('edit-old-name').value;
-      const newName = document.getElementById('edit-name').value.trim();
-      const bags = parseInt(document.getElementById('edit-bags').value) || 0;
-      const weight = parseFloat(document.getElementById('edit-weight').value) || 0;
-      if (!newName) { alert('नाम खाली नहीं हो सकता!'); return; }
-      if (newName !== oldName && appData.stock[newName]) {
-        alert('इस नाम का माल पहले से मौजूद है!');
-        return;
+          return `
+            <article class="bg-white rounded-2xl border border-line shadow-soft p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-[15.5px] font-extrabold text-ink truncate">${escapeHtml(g.name)}</h3>
+                  <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                    <span class="text-[18px] leading-none font-extrabold text-brand-700 tabular-nums">${formatKg(totals.totalWeight)} <span class="text-[12px] font-bold text-muted">kg</span></span>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(totals.totalBori)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-group" data-grp="${escapeHtml(g.id)}" aria-label="Edit group ${escapeHtml(g.name)}"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" data-action="del-group" data-grp="${escapeHtml(g.id)}" aria-label="Delete group ${escapeHtml(g.name)}"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">${tagsHtml}</div>
+            </article>
+          `;
+        }).join('');
+
+        container.innerHTML = createCta + cards;
       }
-      if (newName !== oldName) {
-        delete appData.stock[oldName];
-      }
-      appData.stock[newName] = { bags, weight };
-      closeModal('modal-edit');
-      saveData();
-    }
 
-    // Delete Stock
-    function deleteStock(name) {
-      if (confirm(`क्या आप वाकई "${name}" को स्टॉक लिस्ट से हटाना चाहते हैं?`)) {
-        delete appData.stock[name];
-        saveData();
-      }
-    }
+      function openGroupModal(groupId = null) {
+        const group = groupId ? state.groups.find((g) => g.id === groupId) : null;
+        const selectedKeys = new Set(
+          (group?.items || []).map((it) => {
+            if (it.type === 'material') return `mat:${it.materialId}`;
+            if (it.type === 'direct') return `dir:${it.materialId}`;
+            return `sub:${it.materialId}:${it.subId}`;
+          })
+        );
 
-    // Daily Cutting
-    function addCuttingBori() {
-      const boriInput = document.getElementById('cut-bori-num');
-      const weightInput = document.getElementById('cut-weight');
-      const weight = parseFloat(weightInput.value);
-      const boriNum = parseInt(boriInput.value) || 1;
-      if (!weight || weight <= 0) { alert('कृपया सही वज़न डालें!'); return; }
-      appData.tempCutting.push({ boriNum, weight });
-      boriInput.value = boriNum + 1;
-      weightInput.value = '';
-      saveData();
-    }
+        const buildChecklist = () => {
+          if (state.stock.length === 0) {
+            return `<p class="text-[13px] text-muted py-3 text-center">Add stock materials first to build a group.</p>`;
+          }
+          return state.stock.map((mat) => {
+            const totals = getMaterialTotals(mat);
+            const hasSubs = mat.subcategories.length > 0;
+            const matKey = `mat:${mat.id}`;
+            const matChecked = selectedKeys.has(matKey);
 
-    function removeTempBori(idx) {
-      appData.tempCutting.splice(idx, 1);
-      saveData();
-    }
+            if (!hasSubs) {
+              return `
+                <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-line bg-slate-50/70 hover:bg-slate-50 cursor-pointer">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <input type="checkbox" class="grp-chk w-4.5 h-4.5 w-[18px] h-[18px] accent-emerald-600 rounded" data-key="${escapeHtml(matKey)}" data-type="material" data-mat="${escapeHtml(mat.id)}" ${matChecked ? 'checked' : ''} />
+                    <span class="text-[13.5px] font-bold text-ink truncate">${escapeHtml(mat.name)}</span>
+                  </div>
+                  <span class="text-[12px] font-bold text-muted tabular-nums shrink-0">${formatKg(totals.totalWeight)} kg · ${toInt(totals.totalBori)} B</span>
+                </label>
+              `;
+            }
 
-    function clearTempCutting() {
-      if (confirm('आज की सभी बोरियां हटाएं?')) {
-        appData.tempCutting = [];
-        document.getElementById('cut-bori-num').value = 1;
-        saveData();
-      }
-    }
+            const subItems = mat.subcategories.map((sub) => {
+              const sKey = `sub:${mat.id}:${sub.id}`;
+              return `
+                <label class="flex items-center justify-between gap-2 py-2 px-2.5 rounded-lg hover:bg-white cursor-pointer ${matChecked ? 'opacity-50' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <input type="checkbox" class="grp-chk w-[17px] h-[17px] accent-emerald-600 rounded" data-key="${escapeHtml(sKey)}" data-type="sub" data-mat="${escapeHtml(mat.id)}" data-sub="${escapeHtml(sub.id)}" ${selectedKeys.has(sKey) && !matChecked ? 'checked' : ''} />
+                    <span class="text-[13px] font-semibold text-slate-700 truncate">${escapeHtml(sub.name)}</span>
+                  </div>
+                  <span class="text-[11.5px] font-semibold text-muted tabular-nums shrink-0">${formatKg(sub.weight)} kg · ${toInt(sub.bori)} B</span>
+                </label>
+              `;
+            }).join('');
 
-    function saveCuttingToStock() {
-      if (appData.tempCutting.length === 0) { alert('कम से कम एक बोरी जोड़ें!'); return; }
-      const mat = document.getElementById('cut-material').value;
-      if (!mat) { alert('पहले स्टॉक में नया माल जोड़ें!'); return; }
-      let totalW = 0, totalB = appData.tempCutting.length;
-      appData.tempCutting.forEach(i => totalW += parseFloat(i.weight));
-      appData.stock[mat].weight = parseFloat(appData.stock[mat].weight || 0) + totalW;
-      appData.stock[mat].bags = parseInt(appData.stock[mat].bags || 0) + totalB;
-      appData.history.push({
-        date: new Date().toLocaleString('hi-IN'),
-        type: 'IN',
-        material: mat,
-        bags: totalB,
-        weight: totalW.toFixed(1),
-        party: ''
-      });
-      appData.tempCutting = [];
-      document.getElementById('cut-bori-num').value = 1;
-      saveData();
-      alert('स्टॉक अपडेट हो गया!');
-      switchTab('stock');
-    }
+            const directItem = totals.directWeight > 0 || totals.directBori > 0 ? `
+              <label class="flex items-center justify-between gap-2 py-2 px-2.5 rounded-lg hover:bg-white cursor-pointer ${matChecked ? 'opacity-50' : ''}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input type="checkbox" class="grp-chk w-[17px] h-[17px] accent-emerald-600 rounded" data-key="dir:${escapeHtml(mat.id)}" data-type="direct" data-mat="${escapeHtml(mat.id)}" ${selectedKeys.has(`dir:${mat.id}`) && !matChecked ? 'checked' : ''} />
+                  <span class="text-[12.5px] font-semibold text-emerald-800 truncate">Direct Stock</span>
+                </div>
+                <span class="text-[11.5px] font-semibold text-muted tabular-nums shrink-0">${formatKg(totals.directWeight)} kg · ${toInt(totals.directBori)} B</span>
+              </label>
+            ` : '';
 
-    // Sale
-    function saveSale() {
-      const party = document.getElementById('sell-party').value.trim();
-      const mat = document.getElementById('sell-material').value;
-      const bags = parseInt(document.getElementById('sell-bags').value) || 0;
-      const weight = parseFloat(document.getElementById('sell-weight').value) || 0;
-      if (!party) { alert('पार्टी का नाम लिखें!'); return; }
-      if (!mat) { alert('माल चुनें!'); return; }
-      if (bags <= 0 || weight <= 0) { alert('सही बोरी और वज़न डालें!'); return; }
-      if (appData.stock[mat].weight < weight) { alert('स्टॉक में इतना माल नहीं है!'); return; }
-      appData.stock[mat].weight = parseFloat(appData.stock[mat].weight) - weight;
-      appData.stock[mat].bags = Math.max(0, parseInt(appData.stock[mat].bags) - bags);
-      appData.history.push({
-        date: new Date().toLocaleString('hi-IN'),
-        type: 'OUT',
-        material: mat,
-        bags: bags,
-        weight: weight.toFixed(1),
-        party: party
-      });
-      document.getElementById('sell-party').value = '';
-      document.getElementById('sell-bags').value = '';
-      document.getElementById('sell-weight').value = '';
-      saveData();
-      alert('बिक्री सेव हो गई!');
-      switchTab('stock');
-    }
+            return `
+              <div class="rounded-xl border border-line bg-slate-50/70 p-2 space-y-1">
+                <label class="flex items-center justify-between gap-2 p-1.5 rounded-lg hover:bg-white cursor-pointer">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <input type="checkbox" class="grp-chk w-[18px] h-[18px] accent-emerald-600 rounded" data-key="${escapeHtml(matKey)}" data-type="material" data-mat="${escapeHtml(mat.id)}" ${matChecked ? 'checked' : ''} />
+                    <span class="text-[13.5px] font-extrabold text-ink truncate">${escapeHtml(mat.name)} <span class="text-[11px] font-semibold text-muted">(All)</span></span>
+                  </div>
+                  <span class="text-[12px] font-bold text-brand-700 tabular-nums shrink-0">${formatKg(totals.totalWeight)} kg · ${toInt(totals.totalBori)} B</span>
+                </label>
+                <div class="pl-6 border-l-2 border-slate-200 ml-3 space-y-0.5">${directItem}${subItems}</div>
+              </div>
+            `;
+          }).join('');
+        };
 
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-    function openBackupRestore() { document.getElementById('modal-backup').classList.remove('hidden'); }
-
-    // Helper: Android mein File Save aur Folder Choose (Share Sheet ke through)
-    async function saveAndChooseFolder(fileName, content, isBase64 = false) {
-      try {
-        if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-          const { Filesystem, Share } = window.Capacitor.Plugins;
-          const result = await Filesystem.writeFile({
-            path: fileName,
-            data: content,
-            directory: 'CACHE',
-            ...(isBase64 ? {} : { encoding: 'utf8' })
+        const parseSelectedItems = () => {
+          const items = [];
+          selectedKeys.forEach((k) => {
+            if (k.startsWith('mat:')) items.push({ type: 'material', materialId: k.slice(4) });
+            else if (k.startsWith('dir:')) items.push({ type: 'direct', materialId: k.slice(4) });
+            else if (k.startsWith('sub:')) {
+              const parts = k.split(':');
+              items.push({ type: 'sub', materialId: parts[1], subId: parts.slice(2).join(':') });
+            }
           });
+          return items;
+        };
 
-          await Share.share({
-            title: fileName,
-            url: result.uri,
-            dialogTitle: 'Folder chunein ya Share karein'
+        const html = `
+          <form id="gf-form" class="space-y-3.5" novalidate>
+            <div>
+              <label for="gf-name" class="block text-[12px] font-bold text-slate-700 mb-1">Group Name / ग्रुप का नाम <span class="text-rose-500">*</span></label>
+              <input id="gf-name" type="text" maxlength="60" required value="${group ? escapeHtml(group.name) : ''}" placeholder="e.g., Dispatch Lot A, Kandul Mix..."
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14.5px] font-semibold text-ink focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[12px] font-bold text-slate-700">Select Materials / Sub-categories</span>
+                <span id="gf-preview" class="text-[11.5px] font-extrabold text-brand-700 tabular-nums">0 kg · 0 Bori</span>
+              </div>
+              <div id="gf-list" class="space-y-2 max-h-[40vh] overflow-y-auto pr-0.5">${buildChecklist()}</div>
+            </div>
+
+            <div id="gf-err" class="hidden text-[12.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" id="gf-cancel" class="flex-1 min-h-[46px] rounded-xl border border-line bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[14px]">Cancel</button>
+              <button type="submit" class="flex-[1.5] min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[14px] shadow-soft">${group ? 'Save Group' : 'Create Group'}</button>
+            </div>
+          </form>
+        `;
+
+        openModal(group ? 'Edit Group / ग्रुप बदलें' : 'Create Group / नया ग्रुप', html, 'Totals stay live as stock changes');
+
+        const updatePreview = () => {
+          const t = getGroupTotals({ items: parseSelectedItems() });
+          document.getElementById('gf-preview').textContent = `${formatKg(t.totalWeight)} kg · ${formatBori(t.totalBori)}`;
+        };
+
+        const bindCheckboxes = () => {
+          document.getElementById('gf-list').querySelectorAll('.grp-chk').forEach((chk) => {
+            chk.onchange = () => {
+              const key = chk.dataset.key;
+              const type = chk.dataset.type;
+              const matId = chk.dataset.mat;
+
+              if (chk.checked) {
+                selectedKeys.add(key);
+                // Prevent double-counting: parent material vs its sub-categories
+                if (type === 'material') {
+                  for (const k of Array.from(selectedKeys)) {
+                    if (k.startsWith(`sub:${matId}:`) || k === `dir:${matId}`) {
+                      selectedKeys.delete(k);
+                    }
+                  }
+                } else {
+                  selectedKeys.delete(`mat:${matId}`);
+                }
+              } else {
+                selectedKeys.delete(key);
+              }
+              document.getElementById('gf-list').innerHTML = buildChecklist();
+              bindCheckboxes();
+              updatePreview();
+            };
           });
+        };
+
+        bindCheckboxes();
+        updatePreview();
+        setTimeout(() => document.getElementById('gf-name')?.focus(), 80);
+        document.getElementById('gf-cancel').onclick = closeModal;
+
+        document.getElementById('gf-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('gf-name').value.trim();
+          const items = parseSelectedItems();
+          const errEl = document.getElementById('gf-err');
+
+          if (!name) {
+            errEl.textContent = 'Please enter a group name.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (items.length === 0) {
+            errEl.textContent = 'Select at least one material or sub-category.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (group) {
+            group.name = name;
+            group.items = items;
+            showToast(`Updated group "${name}"`);
+          } else {
+            state.groups.push({ id: uid('grp'), name, items });
+            showToast(`Created group "${name}"`);
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        };
+      }
+
+      // ---------- C. CUTTING (IN) TAB ----------
+      function renderCuttingFormOptions() {
+        const matSel = document.getElementById('cut-material');
+        const prevMat = matSel.value;
+
+        if (state.stock.length === 0) {
+          matSel.innerHTML = `<option value="">-- Add stock material first --</option>`;
+          document.getElementById('cut-sub-wrap').classList.add('hidden');
+          return;
+        }
+
+        matSel.innerHTML = state.stock
+          .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)}</option>`)
+          .join('');
+
+        if (prevMat && state.stock.some((m) => m.id === prevMat)) {
+          matSel.value = prevMat;
+        }
+        syncCuttingSubOptions();
+      }
+
+      function syncCuttingSubOptions(preferredSub = null) {
+        const matSel = document.getElementById('cut-material');
+        const subWrap = document.getElementById('cut-sub-wrap');
+        const subSel = document.getElementById('cut-sub');
+        const prev = preferredSub !== null ? preferredSub : subSel.value;
+        const mat = getMaterialById(matSel.value);
+
+        if (!mat || mat.subcategories.length === 0) {
+          subWrap.classList.add('hidden');
+          subSel.innerHTML = `<option value="">Direct</option>`;
+          return;
+        }
+
+        subWrap.classList.remove('hidden');
+        subSel.innerHTML =
+          `<option value="">-- Direct / No Sub-category --</option>` +
+          mat.subcategories.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+
+        if (prev && mat.subcategories.some((s) => s.id === prev)) {
+          subSel.value = prev;
         } else {
-          const blob = isBase64
-            ? b64toBlob(content, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-            : new Blob([content], { type: 'application/json' });
+          subSel.value = '';
+        }
+      }
+
+      function renderCuttingTempList() {
+        const listEl = document.getElementById('cutting-temp-list');
+        const countPill = document.getElementById('cut-count-pill');
+        const totalEl = document.getElementById('cut-session-total');
+        const saveBtn = document.getElementById('btn-save-cutting');
+
+        let sumW = 0;
+        let sumB = 0;
+        for (const item of state.tempCutting) {
+          sumW += Number(item.weight) || 0;
+          sumB += toInt(item.bori);
+        }
+        sumW = round2(sumW);
+
+        countPill.textContent = String(state.tempCutting.length);
+        totalEl.textContent = `${toInt(sumB)} Bori | ${formatKg(sumW)} kg`;
+        saveBtn.disabled = state.tempCutting.length === 0;
+
+        if (state.tempCutting.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center">
+              <p class="text-[13.5px] font-bold text-slate-700">No bags added yet</p>
+              <p class="text-[12px] text-muted mt-0.5">Enter Weight (kg), keep Bori count, and tap <strong>+ Add Bori</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = state.tempCutting
+          .slice()
+          .reverse()
+          .map((item, revIdx) => {
+            const serial = state.tempCutting.length - revIdx;
+            const mat = getMaterialById(item.materialId);
+            const matLabel = mat ? mat.name : item.materialName;
+            const sub = mat && item.subId ? getSubById(mat, item.subId) : null;
+            const subLabel = sub ? sub.name : item.subName;
+
+            return `
+              <div class="bg-white rounded-2xl border border-line shadow-soft p-3 flex items-center justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-extrabold text-[12px] flex items-center justify-center shrink-0 tabular-nums">#${serial}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[15px] font-extrabold text-ink tabular-nums">${formatKg(item.weight)} kg</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(item.bori)}</span>
+                    </div>
+                    <p class="text-[12px] font-semibold text-brand-700 mt-0.5 truncate">
+                      ${escapeHtml(matLabel)}${subLabel ? ` <span class="text-muted">›</span> ${escapeHtml(subLabel)}` : ''}
+                    </p>
+                    ${item.note ? `<p class="text-[11.5px] text-muted mt-0.5 truncate">${escapeHtml(item.note)}</p>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-cut" data-cut="${escapeHtml(item.id)}" aria-label="Edit bag #${serial}"
+                    class="w-9 h-9 rounded-lg bg-slate-50 border border-line hover:border-brand-300 hover:text-brand-700 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" data-action="del-cut" data-cut="${escapeHtml(item.id)}" aria-label="Remove bag #${serial}"
+                    class="w-9 h-9 rounded-lg bg-slate-50 border border-line hover:border-rose-300 hover:text-rose-600 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function openEditCuttingModal(cutId) {
+        const entry = state.tempCutting.find((c) => c.id === cutId);
+        if (!entry) return;
+
+        const matOpts = state.stock.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === entry.materialId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
+
+        const html = `
+          <form id="ec-form" class="space-y-3.5" novalidate>
+            <div>
+              <label for="ec-mat" class="block text-[12px] font-bold text-slate-700 mb-1">Material</label>
+              <select id="ec-mat" class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink outline-none">${matOpts}</select>
+            </div>
+            <div id="ec-sub-wrap" class="hidden">
+              <label for="ec-sub" class="block text-[12px] font-bold text-slate-700 mb-1">Sub-category</label>
+              <select id="ec-sub" class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14px] font-semibold text-ink outline-none"></select>
+            </div>
+            <div class="flex items-end gap-2.5">
+              <div class="flex-[1.6]">
+                <label for="ec-weight" class="block text-[12px] font-bold text-slate-700 mb-1">Weight (kg) <span class="text-rose-500">*</span></label>
+                <input id="ec-weight" type="number" inputmode="decimal" step="any" min="0.01" value="${round2(entry.weight)}"
+                  class="w-full min-h-[48px] rounded-xl border-2 border-brand-300 bg-white px-3 text-[18px] font-extrabold text-ink tabular-nums outline-none" />
+              </div>
+              <div class="flex-1">
+                <label for="ec-bori" class="block text-[12px] font-bold text-slate-700 mb-1">Bori</label>
+                <input id="ec-bori" type="number" inputmode="numeric" step="1" min="0" value="${toInt(entry.bori)}"
+                  class="w-full min-h-[48px] rounded-xl border border-line bg-slate-50 px-3 text-[18px] font-extrabold text-amber-800 text-center tabular-nums outline-none" />
+              </div>
+            </div>
+            <div>
+              <label for="ec-note" class="block text-[12px] font-bold text-slate-700 mb-1">Note / Detail</label>
+              <input id="ec-note" type="text" maxlength="120" value="${escapeHtml(entry.note)}"
+                class="w-full min-h-[42px] rounded-xl border border-line bg-slate-50 px-3 text-[13.5px] text-ink outline-none" />
+            </div>
+            <div id="ec-err" class="hidden text-[12.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" id="ec-cancel" class="flex-1 min-h-[46px] rounded-xl border border-line bg-slate-50 text-slate-700 font-bold text-[14px]">Cancel</button>
+              <button type="submit" class="flex-[1.5] min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[14px]">Update Bag</button>
+            </div>
+          </form>
+        `;
+
+        openModal('Edit Cutting Bag', html);
+        const ecMat = document.getElementById('ec-mat');
+        const ecSubWrap = document.getElementById('ec-sub-wrap');
+        const ecSub = document.getElementById('ec-sub');
+
+        const syncSub = (selSub = '') => {
+          const mat = getMaterialById(ecMat.value);
+          if (!mat || mat.subcategories.length === 0) {
+            ecSubWrap.classList.add('hidden');
+            ecSub.innerHTML = `<option value="">Direct</option>`;
+            return;
+          }
+          ecSubWrap.classList.remove('hidden');
+          ecSub.innerHTML =
+            `<option value="">-- Direct / No Sub-category --</option>` +
+            mat.subcategories.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+          ecSub.value = mat.subcategories.some((s) => s.id === selSub) ? selSub : '';
+        };
+        syncSub(entry.subId);
+        ecMat.onchange = () => syncSub('');
+        document.getElementById('ec-cancel').onclick = closeModal;
+
+        document.getElementById('ec-form').onsubmit = (e) => {
+          e.preventDefault();
+          const weight = round2(document.getElementById('ec-weight').value);
+          const bori = toInt(document.getElementById('ec-bori').value || 0);
+          const note = document.getElementById('ec-note').value.trim();
+          const errEl = document.getElementById('ec-err');
+          if (!weight || weight <= 0) {
+            errEl.textContent = 'Enter a valid weight greater than 0 kg.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const mat = getMaterialById(ecMat.value);
+          if (!mat) return;
+          const sub = ecSub.value ? getSubById(mat, ecSub.value) : null;
+          entry.materialId = mat.id;
+          entry.materialName = mat.name;
+          entry.subId = sub ? sub.id : '';
+          entry.subName = sub ? sub.name : '';
+          entry.weight = weight;
+          entry.bori = bori;
+          entry.note = note;
+          saveState();
+          closeModal();
+          renderCuttingTempList();
+          showToast('Bag entry updated');
+        };
+      }
+
+      // ---------- D. SELL (OUT) TAB ----------
+      function renderSellFormOptions() {
+        const matSel = document.getElementById('sell-material');
+        const prevMat = matSel.value;
+
+        if (state.stock.length === 0) {
+          matSel.innerHTML = `<option value="">-- No stock materials --</option>`;
+          document.getElementById('sell-sub-wrap').classList.add('hidden');
+          document.getElementById('sell-avail-text').textContent = '0 kg · 0 Bori';
+          return;
+        }
+
+        matSel.innerHTML = state.stock
+          .map((m) => {
+            const t = getMaterialTotals(m);
+            return `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} (${formatKg(t.totalWeight)} kg)</option>`;
+          })
+          .join('');
+
+        if (prevMat && state.stock.some((m) => m.id === prevMat)) {
+          matSel.value = prevMat;
+        }
+        syncSellSubOptions();
+      }
+
+      function syncSellSubOptions(preferredSub = null) {
+        const matSel = document.getElementById('sell-material');
+        const subWrap = document.getElementById('sell-sub-wrap');
+        const subSel = document.getElementById('sell-sub');
+        const prev = preferredSub !== null ? preferredSub : subSel.value;
+        const mat = getMaterialById(matSel.value);
+
+        if (!mat || mat.subcategories.length === 0) {
+          subWrap.classList.add('hidden');
+          subSel.innerHTML = `<option value="">Direct</option>`;
+          updateSellAvailability();
+          return;
+        }
+
+        subWrap.classList.remove('hidden');
+        const directOpt = `<option value="">Direct / Main Stock (${formatKg(mat.directWeight)} kg · ${toInt(mat.directBori)} Bori)</option>`;
+        const subOpts = mat.subcategories
+          .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${formatKg(s.weight)} kg · ${toInt(s.bori)} Bori)</option>`)
+          .join('');
+        subSel.innerHTML = directOpt + subOpts;
+
+        if (prev && mat.subcategories.some((s) => s.id === prev)) {
+          subSel.value = prev;
+        } else if (mat.directWeight <= 0 && mat.subcategories.length > 0) {
+          subSel.value = mat.subcategories[0].id;
+        } else {
+          subSel.value = '';
+        }
+        updateSellAvailability();
+      }
+
+      function getSelectedSellBucket() {
+        const mat = getMaterialById(document.getElementById('sell-material').value);
+        if (!mat) return null;
+        const subId = document.getElementById('sell-sub').value;
+        if (mat.subcategories.length > 0 && subId) {
+          const sub = getSubById(mat, subId);
+          if (!sub) return null;
+          return { mat, sub, availWeight: round2(sub.weight), availBori: toInt(sub.bori) };
+        }
+        return { mat, sub: null, availWeight: round2(mat.directWeight), availBori: toInt(mat.directBori) };
+      }
+
+      function updateSellAvailability() {
+        const bucket = getSelectedSellBucket();
+        const availEl = document.getElementById('sell-avail-text');
+        const boxEl = document.getElementById('sell-avail-box');
+        if (!bucket) {
+          availEl.textContent = '0 kg · 0 Bori';
+          return;
+        }
+        availEl.textContent = `${formatKg(bucket.availWeight)} kg · ${formatBori(bucket.availBori)}`;
+        if (bucket.availWeight <= 0) {
+          boxEl.className = 'rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-center justify-between gap-2 text-[12.5px]';
+          availEl.className = 'font-extrabold text-amber-800 tabular-nums';
+        } else {
+          boxEl.className = 'rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2 text-[12.5px]';
+          availEl.className = 'font-extrabold text-emerald-800 tabular-nums';
+        }
+      }
+
+      // ---------- E. HISTORY TAB ----------
+      function getFilteredHistory() {
+        const q = historySearch.trim().toLowerCase();
+        return state.history
+          .slice()
+          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+          .filter((h) => {
+            if (historyFilter !== 'all' && h.type !== historyFilter) return false;
+            if (!q) return true;
+            const hay = `${h.materialName} ${h.subName} ${h.party} ${h.note}`.toLowerCase();
+            return hay.includes(q);
+          });
+      }
+
+      function renderHistoryTab() {
+        const listEl = document.getElementById('history-list-container');
+        const countEl = document.getElementById('history-count-text');
+
+        document.querySelectorAll('.hfilter-btn').forEach((btn) => {
+          const active = btn.dataset.hfilter === historyFilter;
+          const f = btn.dataset.hfilter;
+          if (active) {
+            if (f === 'in') btn.className = 'hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-brand-600 text-white border-brand-600';
+            else if (f === 'out') btn.className = 'hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-rose-500 text-white border-rose-500';
+            else btn.className = 'hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-ink text-white border-ink';
+          } else {
+            btn.className = 'hfilter-btn min-h-[36px] px-3.5 rounded-full text-[12.5px] font-bold border transition shrink-0 bg-white text-slate-600 border-line hover:bg-slate-50';
+          }
+        });
+
+        const rows = getFilteredHistory();
+        countEl.textContent = `${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`;
+
+        if (rows.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <p class="font-bold text-ink text-[15px]">No transactions found</p>
+              <p class="text-[12.5px] text-muted mt-1">Saved Cutting (+ IN) and Sales (- OUT) records will appear here permanently.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = rows.map((h) => {
+          const isIn = h.type === 'in';
+          const badgeClass = isIn
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200';
+          const weightClass = isIn ? 'text-emerald-700' : 'text-rose-600';
+          const sign = isIn ? '+' : '-';
+
+          return `
+            <article class="bg-white rounded-2xl border border-line shadow-soft p-3.5 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-extrabold border ${badgeClass}">${isIn ? '+ IN' : '- OUT'}</span>
+                    <span class="text-[14.5px] font-extrabold text-ink truncate">${escapeHtml(h.materialName)}</span>
+                    ${h.subName ? `<span class="text-[12px] font-semibold text-muted truncate">› ${escapeHtml(h.subName)}</span>` : ''}
+                  </div>
+                  <p class="text-[11.5px] text-muted mt-1">${escapeHtml(formatDateTime(h.timestamp))}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-[16px] font-extrabold tabular-nums leading-tight ${weightClass}">${sign}${formatKg(h.weight)} kg</p>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">${formatBori(h.bori)}</span>
+                </div>
+              </div>
+              ${h.party || h.note ? `
+                <div class="pt-2 border-t border-slate-100 space-y-1">
+                  ${h.party ? `<p class="text-[12.5px] font-bold text-slate-800"><span class="text-muted font-medium">Party:</span> ${escapeHtml(h.party)}</p>` : ''}
+                  ${h.note ? `<p class="text-[12px] text-slate-600"><span class="text-muted">Note:</span> ${escapeHtml(h.note)}</p>` : ''}
+                </div>
+              ` : ''}
+            </article>
+          `;
+        }).join('');
+      }
+
+      // ---------- NATIVE CAPACITOR + BROWSER BACKUP / SHARE / EXCEL ----------
+      function getCapacitorPlugins() {
+        const cap = window.Capacitor;
+        const isNative = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+        const Filesystem = cap?.Plugins?.Filesystem || null;
+        const Share = cap?.Plugins?.Share || null;
+        return { isNative, Filesystem, Share };
+      }
+
+      function isShareCancelError(err) {
+        const msg = String(err?.message || err || '').toLowerCase();
+        return msg.includes('cancel') || msg.includes('dismiss');
+      }
+
+      async function saveAndShareFile({ fileName, data, mimeType, isBase64 = false, title, text }) {
+        const { isNative, Filesystem, Share } = getCapacitorPlugins();
+
+        if (isNative && Filesystem && Share) {
+          try {
+            const writeOpts = {
+              path: fileName,
+              data,
+              directory: 'CACHE',
+            };
+            if (!isBase64) writeOpts.encoding = 'utf8';
+
+            const writeRes = await Filesystem.writeFile(writeOpts);
+            let uri = writeRes?.uri;
+            if (!uri && typeof Filesystem.getUri === 'function') {
+              const uriRes = await Filesystem.getUri({ path: fileName, directory: 'CACHE' });
+              uri = uriRes?.uri;
+            }
+            if (!uri) throw new Error('Could not obtain cached file URI.');
+
+            await Share.share({
+              title: title || fileName,
+              text: text || fileName,
+              url: uri,
+              dialogTitle: 'Save to folder or Share',
+            });
+            showToast(`Ready to save/share: ${fileName}`);
+            return true;
+          } catch (err) {
+            if (isShareCancelError(err)) {
+              showToast('Share cancelled', 'info');
+              return false;
+            }
+            console.error('Native Capacitor share/write failed:', err);
+            showToast('File export failed on device', 'error');
+            return false;
+          }
+        }
+
+        // Browser fallback (Desktop / Mobile browser)
+        try {
+          let blob;
+          if (isBase64) {
+            const bin = atob(data);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            blob = new Blob([bytes], { type: mimeType });
+          } else {
+            blob = new Blob([data], { type: mimeType });
+          }
+
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
           a.download = fileName;
+          a.rel = 'noopener';
+          document.body.appendChild(a);
           a.click();
-          URL.revokeObjectURL(url);
-        }
-      } catch (err) {
-        alert('File save karne mein dikkat aayi: ' + err.message);
-      }
-    }
-
-    function b64toBlob(b64Data, contentType) {
-      const byteCharacters = atob(b64Data);
-      const byteArrays = [];
-      for (let offset = 0; offset < byteCharacters.length; offset += 512) {
-        const slice = byteCharacters.slice(offset, offset + 512);
-        const byteNumbers = new Array(slice.length);
-        for (let i = 0; i < slice.length; i++) byteNumbers[i] = slice.charCodeAt(i);
-        byteArrays.push(new Uint8Array(byteNumbers));
-      }
-      return new Blob(byteArrays, { type: contentType });
-    }
-
-    // 1. JSON Backup
-    async function backupData() {
-      const jsonStr = JSON.stringify(appData, null, 2);
-      const fileName = `plastic_stock_backup_${new Date().toISOString().slice(0,10)}.json`;
-      await saveAndChooseFolder(fileName, jsonStr, false);
-    }
-
-    // 2. Excel (.xlsx) Backup
-    async function exportToExcel() {
-      const wb = XLSX.utils.book_new();
-      const stockData = Object.entries(appData.stock).map(([name, data]) => ({
-        "माल का नाम (Material)": name,
-        "कुल बोरी (Bags)": data.bags,
-        "कुल वज़न (kg)": parseFloat(data.weight).toFixed(1)
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockData), "Current Stock");
-
-      const histData = appData.history.map(item => ({
-        "तारीख (Date)": item.date,
-        "प्रकार (Type)": item.type === 'IN' ? 'Cutting (+)' : 'Sale (-)',
-        "माल का नाम (Material)": item.material,
-        "बोरी (Bags)": item.bags,
-        "वज़न (kg)": item.weight,
-        "पार्टी (Party)": item.party || '-'
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(histData), "History");
-
-      const fileName = `Plastic_Stock_Report_${new Date().toISOString().slice(0,10)}.xlsx`;
-      const wboutBase64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
-      await saveAndChooseFolder(fileName, wboutBase64, true);
-    }
-
-    // 3. Restore Data
-    function restoreData() {
-      const fileInput = document.getElementById('restore-file');
-      if (!fileInput.files || !fileInput.files.length) {
-        alert('कृपया पहले अपनी .json बैकअप फ़ाइल चुनें!');
-        return;
-      }
-      const file = fileInput.files[0];
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (imported && typeof imported.stock === 'object' && Array.isArray(imported.history)) {
-            appData = imported;
-            if (!appData.tempCutting) appData.tempCutting = [];
-            saveData();
-            alert('डेटा सफलतापूर्वक रिस्टोर हो गया!');
-            fileInput.value = '';
-            closeModal('modal-backup');
-          } else {
-            alert('यह सही बैकअप फ़ाइल नहीं है!');
-          }
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 1500);
+          showToast(`Downloaded ${fileName}`);
+          return true;
         } catch (err) {
-          alert('फ़ाइल पढ़ने में त्रुटि: ' + err.message);
+          console.error('Browser download fallback failed:', err);
+          showToast('Export failed', 'error');
+          return false;
         }
-      };
-      reader.readAsText(file);
-    }
-
-    function shareApp() {
-      if (navigator.share) {
-        navigator.share({ title: 'Plastic Stock Manager', text: 'प्लास्टिक स्टॉक मैनेजर', url: window.location.href });
       }
-    }
 
-    window.onload = loadData;
+      async function exportJsonBackup() {
+        const payload = {
+          app: 'Plastic Stock Manager',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          stock: state.stock,
+          groups: state.groups,
+          history: state.history,
+          tempCutting: state.tempCutting,
+        };
+        const jsonString = JSON.stringify(payload, null, 2);
+        const fileName = `plastic-stock-backup_${fileDateStamp()}.json`;
+        await saveAndShareFile({
+          fileName,
+          data: jsonString,
+          mimeType: 'application/json',
+          isBase64: false,
+          title: 'Plastic Stock Manager Backup (.json)',
+          text: `Backup generated on ${formatDateTime(payload.exportedAt)}`,
+        });
+      }
+
+      async function exportExcelWorkbook() {
+        if (typeof window.XLSX === 'undefined') {
+          showToast('Excel library not loaded', 'error');
+          return;
+        }
+
+        const wb = XLSX.utils.book_new();
+
+        // Sheet 1: Current Stock
+        const stockRows = [];
+        for (const mat of state.stock) {
+          if (mat.subcategories.length === 0) {
+            stockRows.push({
+              Material: mat.name,
+              'Sub-category': '-',
+              Bori: toInt(mat.directBori),
+              'Weight kg': round2(mat.directWeight),
+            });
+          } else {
+            if (mat.directWeight > 0 || mat.directBori > 0) {
+              stockRows.push({
+                Material: mat.name,
+                'Sub-category': '(Direct)',
+                Bori: toInt(mat.directBori),
+                'Weight kg': round2(mat.directWeight),
+              });
+            }
+            for (const sub of mat.subcategories) {
+              stockRows.push({
+                Material: mat.name,
+                'Sub-category': sub.name,
+                Bori: toInt(sub.bori),
+                'Weight kg': round2(sub.weight),
+              });
+            }
+            const t = getMaterialTotals(mat);
+            stockRows.push({
+              Material: `${mat.name} (TOTAL)`,
+              'Sub-category': 'Combined',
+              Bori: t.totalBori,
+              'Weight kg': t.totalWeight,
+            });
+          }
+        }
+        const wsStock = XLSX.utils.json_to_sheet(
+          stockRows.length > 0 ? stockRows : [{ Material: 'No Stock', 'Sub-category': '-', Bori: 0, 'Weight kg': 0 }]
+        );
+        wsStock['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 10 }, { wch: 14 }];
+        XLSX.utils.book_append_sheet(wb, wsStock, 'Current Stock');
+
+        // Sheet 2: Groups Summary
+        const groupRows = state.groups.map((g) => {
+          const t = getGroupTotals(g);
+          return {
+            'Group Name': g.name,
+            'Included Items': t.tags.join(', '),
+            'Total Bori': t.totalBori,
+            'Total Weight kg': t.totalWeight,
+          };
+        });
+        const wsGroups = XLSX.utils.json_to_sheet(
+          groupRows.length > 0 ? groupRows : [{ 'Group Name': 'No Groups', 'Included Items': '-', 'Total Bori': 0, 'Total Weight kg': 0 }]
+        );
+        wsGroups['!cols'] = [{ wch: 22 }, { wch: 36 }, { wch: 12 }, { wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, wsGroups, 'Groups Summary');
+
+        // Sheet 3: Cutting History
+        const cuttingRows = state.history
+          .filter((h) => h.type === 'in')
+          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+          .map((h) => ({
+            'Date/Time': formatDateTime(h.timestamp),
+            Material: h.materialName,
+            'Sub-category': h.subName || '-',
+            Bori: toInt(h.bori),
+            'Weight kg': round2(h.weight),
+            Note: h.note || '',
+          }));
+        const wsCut = XLSX.utils.json_to_sheet(
+          cuttingRows.length > 0 ? cuttingRows : [{ 'Date/Time': '-', Material: 'No Cutting Records', 'Sub-category': '-', Bori: 0, 'Weight kg': 0, Note: '' }]
+        );
+        wsCut['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 18 }, { wch: 10 }, { wch: 14 }, { wch: 26 }];
+        XLSX.utils.book_append_sheet(wb, wsCut, 'Cutting History');
+
+        // Sheet 4: Sales History
+        const salesRows = state.history
+          .filter((h) => h.type === 'out')
+          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+          .map((h) => ({
+            'Date/Time': formatDateTime(h.timestamp),
+            'Party Name': h.party || '-',
+            Material: h.materialName,
+            'Sub-category': h.subName || '-',
+            Bori: toInt(h.bori),
+            'Weight kg': round2(h.weight),
+            Note: h.note || '',
+          }));
+        const wsSales = XLSX.utils.json_to_sheet(
+          salesRows.length > 0 ? salesRows : [{ 'Date/Time': '-', 'Party Name': '-', Material: 'No Sales Records', 'Sub-category': '-', Bori: 0, 'Weight kg': 0, Note: '' }]
+        );
+        wsSales['!cols'] = [{ wch: 22 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 10 }, { wch: 14 }, { wch: 26 }];
+        XLSX.utils.book_append_sheet(wb, wsSales, 'Sales History');
+
+        const base64Data = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+        const fileName = `plastic-stock-report_${fileDateStamp()}.xlsx`;
+
+        await saveAndShareFile({
+          fileName,
+          data: base64Data,
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          isBase64: true,
+          title: 'Plastic Stock Excel Report (.xlsx)',
+          text: 'Current Stock, Groups Summary, Cutting & Sales History',
+        });
+      }
+
+      async function shareStockSummaryText() {
+        const lines = [
+          'Plastic Stock Manager (स्टॉक रिपोर्ट)',
+          `Date: ${formatDateTime(new Date().toISOString())}`,
+          '--------------------------',
+        ];
+        if (state.stock.length === 0) {
+          lines.push('No stock items recorded.');
+        } else {
+          for (const mat of state.stock) {
+            const t = getMaterialTotals(mat);
+            lines.push(`• ${mat.name}: ${formatKg(t.totalWeight)} kg (${t.totalBori} Bori)`);
+            for (const s of mat.subcategories) {
+              lines.push(`   - ${s.name}: ${formatKg(s.weight)} kg (${toInt(s.bori)} Bori)`);
+            }
+          }
+        }
+        const summaryText = lines.join('\n');
+        const { isNative, Share } = getCapacitorPlugins();
+
+        if (isNative && Share) {
+          try {
+            await Share.share({
+              title: 'Plastic Stock Report',
+              text: summaryText,
+              dialogTitle: 'Share Stock Summary',
+            });
+            return;
+          } catch (err) {
+            if (isShareCancelError(err)) return;
+          }
+        }
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'Plastic Stock Report', text: summaryText });
+            return;
+          } catch (err) {
+            if (isShareCancelError(err)) return;
+          }
+        }
+
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(summaryText);
+            showToast('Stock summary copied to clipboard');
+            return;
+          } catch (_) {}
+        }
+
+        openModal(
+          'Stock Summary / रिपोर्ट',
+          `<textarea readonly class="w-full h-56 rounded-xl border border-line bg-slate-50 p-3 text-[13px] font-mono text-ink">${escapeHtml(summaryText)}</textarea>`
+        );
+      }
+
+      function openBackupModal() {
+        const { isNative, Filesystem, Share } = getCapacitorPlugins();
+        const modeText = isNative && Filesystem && Share
+          ? 'Android Native Share & Folder Save Active'
+          : 'Browser Download Fallback Active';
+
+        const html = `
+          <div class="space-y-3.5">
+            <div class="rounded-xl bg-slate-50 border border-line px-3 py-2.5 flex items-center justify-between text-[12px]">
+              <span class="font-semibold text-slate-600">Mode:</span>
+              <span class="font-bold text-brand-700">${escapeHtml(modeText)}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="rounded-xl border border-line p-2.5 bg-white">
+                <p class="text-[11px] font-semibold text-muted">Materials</p>
+                <p class="text-[17px] font-extrabold text-ink tabular-nums">${state.stock.length}</p>
+              </div>
+              <div class="rounded-xl border border-line p-2.5 bg-white">
+                <p class="text-[11px] font-semibold text-muted">Groups</p>
+                <p class="text-[17px] font-extrabold text-ink tabular-nums">${state.groups.length}</p>
+              </div>
+              <div class="rounded-xl border border-line p-2.5 bg-white">
+                <p class="text-[11px] font-semibold text-muted">History Rows</p>
+                <p class="text-[17px] font-extrabold text-ink tabular-nums">${state.history.length}</p>
+              </div>
+              <div class="rounded-xl border border-line p-2.5 bg-white">
+                <p class="text-[11px] font-semibold text-muted">Pending Cutting</p>
+                <p class="text-[17px] font-extrabold text-blue-700 tabular-nums">${state.tempCutting.length}</p>
+              </div>
+            </div>
+
+            <!-- Export Actions -->
+            <div class="space-y-2">
+              <button type="button" id="bk-export-json"
+                class="w-full min-h-[46px] rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-soft transition">
+                <svg class="w-4.5 h-4.5 w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                <span>Backup JSON (.json) / बैकअप सेव</span>
+              </button>
+
+              <button type="button" id="bk-export-xlsx"
+                class="w-full min-h-[46px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[14px] flex items-center justify-center gap-2 transition">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>
+                <span>Export Excel Report (.xlsx)</span>
+              </button>
+            </div>
+
+            <!-- Restore JSON -->
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-3.5 space-y-2">
+              <p class="text-[13px] font-bold text-ink">Restore from JSON Backup / बैकअप रिस्टोर करें</p>
+              <p class="text-[11.5px] text-muted">Choose a previously saved <code>.json</code> file to restore stock, sub-categories, groups, history, and pending cutting entries.</p>
+              <input id="bk-restore-input" type="file" accept=".json"
+                class="block w-full text-[12.5px] text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-[12.5px] file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
+              <div id="bk-restore-err" class="hidden text-[12px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5"></div>
+            </div>
+
+            <!-- Start Fresh -->
+            <div class="pt-1 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-[11.5px] text-muted">Offline storage key: <code>${STORAGE_KEY}</code></span>
+              <button type="button" id="bk-clear-all" class="text-[12px] font-bold text-rose-600 hover:underline shrink-0">Reset All Data</button>
+            </div>
+          </div>
+        `;
+
+        openModal('Backup & Restore / बैकअप', html, 'Save to any folder via Share sheet or WhatsApp/Drive');
+
+        document.getElementById('bk-export-json').onclick = exportJsonBackup;
+        document.getElementById('bk-export-xlsx').onclick = exportExcelWorkbook;
+
+        document.getElementById('bk-restore-input').onchange = (e) => {
+          const file = e.target.files?.[0];
+          const errEl = document.getElementById('bk-restore-err');
+          errEl.classList.add('hidden');
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || ''));
+              const clean = sanitizeState(parsed);
+              if (!clean) {
+                errEl.textContent = 'Invalid backup file format. Missing valid stock data.';
+                errEl.classList.remove('hidden');
+                return;
+              }
+              state = clean;
+              pruneDanglingReferences();
+              saveState();
+              closeModal();
+              renderAll();
+              showToast(`Restored ${state.stock.length} materials, ${state.groups.length} groups, ${state.history.length} records`);
+            } catch (err) {
+              console.error('JSON restore error:', err);
+              errEl.textContent = 'Could not read JSON file. Please pick a valid .json backup.';
+              errEl.classList.remove('hidden');
+            }
+          };
+          reader.onerror = () => {
+            errEl.textContent = 'Failed to read selected file.';
+            errEl.classList.remove('hidden');
+          };
+          reader.readAsText(file);
+        };
+
+        document.getElementById('bk-clear-all').onclick = () => {
+          openConfirm({
+            title: 'Reset All Data?',
+            message: 'This will permanently erase all stock, sub-categories, groups, cutting bags, and history on this device. Export a JSON backup first if needed.',
+            confirmText: 'Yes, Clear All',
+            danger: true,
+            onConfirm: () => {
+              state = { version: 1, stock: [], groups: [], history: [], tempCutting: [] };
+              expandedMaterials.clear();
+              saveState();
+              renderAll();
+              showToast('All data cleared', 'info');
+            },
+          });
+        };
+      }
+
+      // ---------- Event Listeners & Delegation ----------
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('.nav-btn');
+        if (navBtn) {
+          switchTab(navBtn.dataset.nav);
+          return;
+        }
+
+        const hfBtn = e.target.closest('.hfilter-btn');
+        if (hfBtn) {
+          historyFilter = hfBtn.dataset.hfilter;
+          renderHistoryTab();
+          return;
+        }
+
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+        const action = actionEl.dataset.action;
+        const matId = actionEl.dataset.mat;
+        const subId = actionEl.dataset.sub;
+        const grpId = actionEl.dataset.grp;
+        const cutId = actionEl.dataset.cut;
+
+        if (action === 'toggle-mat') {
+          if (expandedMaterials.has(matId)) expandedMaterials.delete(matId);
+          else expandedMaterials.add(matId);
+          renderStockTab();
+        } else if (action === 'edit-mat') {
+          openMaterialModal(matId);
+        } else if (action === 'del-mat') {
+          const mat = getMaterialById(matId);
+          if (!mat) return;
+          openConfirm({
+            title: `Delete "${mat.name}"?`,
+            message: 'This removes the material and any sub-categories from your current stock. Past history records stay safe.',
+            confirmText: 'Delete',
+            danger: true,
+            onConfirm: () => {
+              state.stock = state.stock.filter((m) => m.id !== matId);
+              expandedMaterials.delete(matId);
+              pruneDanglingReferences();
+              saveState();
+              renderAll();
+              showToast(`Deleted ${mat.name}`, 'info');
+            },
+          });
+        } else if (action === 'add-sub') {
+          openSubModal(matId);
+        } else if (action === 'edit-sub') {
+          openSubModal(matId, subId);
+        } else if (action === 'del-sub') {
+          const mat = getMaterialById(matId);
+          const sub = getSubById(mat, subId);
+          if (!mat || !sub) return;
+          openConfirm({
+            title: `Delete "${sub.name}"?`,
+            message: `Remove sub-category "${sub.name}" (${formatKg(sub.weight)} kg) from ${mat.name}?`,
+            confirmText: 'Delete',
+            danger: true,
+            onConfirm: () => {
+              mat.subcategories = mat.subcategories.filter((s) => s.id !== subId);
+              pruneDanglingReferences();
+              saveState();
+              renderAll();
+              showToast(`Deleted ${sub.name}`, 'info');
+            },
+          });
+        } else if (action === 'create-group') {
+          openGroupModal();
+        } else if (action === 'edit-group') {
+          openGroupModal(grpId);
+        } else if (action === 'del-group') {
+          const g = state.groups.find((x) => x.id === grpId);
+          if (!g) return;
+          openConfirm({
+            title: `Delete group "${g.name}"?`,
+            message: 'Deleting a group does not affect your actual stock materials.',
+            confirmText: 'Delete Group',
+            danger: true,
+            onConfirm: () => {
+              state.groups = state.groups.filter((x) => x.id !== grpId);
+              saveState();
+              renderAll();
+              showToast(`Deleted group "${g.name}"`, 'info');
+            },
+          });
+        } else if (action === 'edit-cut') {
+          openEditCuttingModal(cutId);
+        } else if (action === 'del-cut') {
+          state.tempCutting = state.tempCutting.filter((c) => c.id !== cutId);
+          saveState();
+          renderCuttingNavBadge();
+          renderCuttingTempList();
+          showToast('Removed bag entry', 'info');
+        }
+      });
+
+      // Header buttons
+      document.getElementById('btn-open-backup').onclick = openBackupModal;
+      document.getElementById('btn-header-share').onclick = shareStockSummaryText;
+
+      // Modal close on X / backdrop / Escape
+      document.getElementById('modal-close').onclick = closeModal;
+      document.getElementById('modal-root').onclick = (e) => {
+        if (e.target.id === 'modal-root') closeModal();
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+
+      // Stock tab actions
+      document.getElementById('btn-new-stock').onclick = () => openMaterialModal();
+      document.getElementById('seg-all-stock').onclick = () => {
+        stockSegment = 'all';
+        renderStockTab();
+      };
+      document.getElementById('seg-groups').onclick = () => {
+        stockSegment = 'groups';
+        renderStockTab();
+      };
+
+      // Groups tab button
+      document.getElementById('btn-create-group').onclick = () => openGroupModal();
+
+      // Cutting form listeners
+      document.getElementById('cut-material').onchange = () => syncCuttingSubOptions('');
+      document.getElementById('form-cutting').onsubmit = (e) => {
+        e.preventDefault();
+        const mat = getMaterialById(document.getElementById('cut-material').value);
+        if (!mat) {
+          showToast('Please add a stock material first', 'warn');
+          return;
+        }
+        const weightInput = document.getElementById('cut-weight');
+        const boriInput = document.getElementById('cut-bori');
+        const noteInput = document.getElementById('cut-note');
+        const weight = round2(weightInput.value);
+        const bori = boriInput.value === '' ? 1 : toInt(boriInput.value);
+        const note = noteInput.value.trim();
+
+        if (!weight || weight <= 0) {
+          showToast('Enter valid Weight (kg)', 'error');
+          weightInput.focus();
+          return;
+        }
+
+        const subSelVal = document.getElementById('cut-sub').value;
+        const sub = mat.subcategories.length > 0 && subSelVal ? getSubById(mat, subSelVal) : null;
+
+        state.tempCutting.push({
+          id: uid('cut'),
+          materialId: mat.id,
+          materialName: mat.name,
+          subId: sub ? sub.id : '',
+          subName: sub ? sub.name : '',
+          weight,
+          bori,
+          note,
+          timestamp: new Date().toISOString(),
+        });
+
+        saveState();
+        renderCuttingNavBadge();
+        renderCuttingTempList();
+
+        // Clear for rapid next bag entry while keeping Material/Sub-category selected
+        weightInput.value = '';
+        boriInput.value = '1';
+        noteInput.value = '';
+        weightInput.focus();
+        showToast(`Added ${formatKg(weight)} kg · ${bori} Bori`);
+      };
+
+      document.getElementById('btn-save-cutting').onclick = () => {
+        if (state.tempCutting.length === 0) return;
+
+        let totalW = 0;
+        let totalB = 0;
+        let savedCount = 0;
+        const nowIso = new Date().toISOString();
+
+        for (const entry of state.tempCutting) {
+          const mat = getMaterialById(entry.materialId);
+          if (!mat) continue;
+
+          const w = round2(entry.weight);
+          const b = toInt(entry.bori);
+          let targetSub = null;
+
+          if (entry.subId) {
+            targetSub = getSubById(mat, entry.subId);
+          }
+
+          if (targetSub) {
+            targetSub.weight = round2(targetSub.weight + w);
+            targetSub.bori = toInt(targetSub.bori + b);
+          } else {
+            mat.directWeight = round2(mat.directWeight + w);
+            mat.directBori = toInt(mat.directBori + b);
+          }
+
+          state.history.push({
+            id: uid('hist'),
+            type: 'in',
+            materialId: mat.id,
+            materialName: mat.name,
+            subId: targetSub ? targetSub.id : '',
+            subName: targetSub ? targetSub.name : '',
+            weight: w,
+            bori: b,
+            note: entry.note || '',
+            party: '',
+            timestamp: entry.timestamp || nowIso,
+          });
+
+          totalW += w;
+          totalB += b;
+          savedCount += 1;
+        }
+
+        state.tempCutting = [];
+        saveState();
+        renderAll();
+        showToast(`Saved ${savedCount} bags (+${formatKg(totalW)} kg, ${totalB} Bori)`);
+      };
+
+      // Sell form listeners
+      document.getElementById('sell-material').onchange = () => {
+        document.getElementById('sell-error').classList.add('hidden');
+        syncSellSubOptions('');
+      };
+      document.getElementById('sell-sub').onchange = () => {
+        document.getElementById('sell-error').classList.add('hidden');
+        updateSellAvailability();
+      };
+      document.getElementById('form-sell').onsubmit = (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('sell-error');
+        errEl.classList.add('hidden');
+
+        const partyInput = document.getElementById('sell-party');
+        const weightInput = document.getElementById('sell-weight');
+        const boriInput = document.getElementById('sell-bori');
+        const noteInput = document.getElementById('sell-note');
+
+        const party = partyInput.value.trim();
+        const weight = round2(weightInput.value);
+        const bori = boriInput.value === '' ? 0 : toInt(boriInput.value);
+        const note = noteInput.value.trim();
+
+        if (!party) {
+          errEl.textContent = 'Party / Buyer Name is required (पार्टी का नाम लिखें).';
+          errEl.classList.remove('hidden');
+          partyInput.focus();
+          return;
+        }
+
+        const bucket = getSelectedSellBucket();
+        if (!bucket) {
+          errEl.textContent = 'Please select a valid stock material.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (!weight || weight <= 0) {
+          errEl.textContent = 'Enter a valid weight greater than 0 kg.';
+          errEl.classList.remove('hidden');
+          weightInput.focus();
+          return;
+        }
+
+        if (weight > bucket.availWeight + 0.0001) {
+          const hint = bucket.mat.subcategories.length > 0 && !bucket.sub && bucket.availWeight === 0
+            ? ' Select a sub-category with available stock.'
+            : '';
+          errEl.textContent = `Insufficient stock! Available: ${formatKg(bucket.availWeight)} kg, entered: ${formatKg(weight)} kg.${hint}`;
+          errEl.classList.remove('hidden');
+          weightInput.focus();
+          return;
+        }
+
+        // Deduct stock cleanly
+        if (bucket.sub) {
+          bucket.sub.weight = Math.max(0, round2(bucket.sub.weight - weight));
+          bucket.sub.bori = Math.max(0, toInt(bucket.sub.bori - bori));
+        } else {
+          bucket.mat.directWeight = Math.max(0, round2(bucket.mat.directWeight - weight));
+          bucket.mat.directBori = Math.max(0, toInt(bucket.mat.directBori - bori));
+        }
+
+        state.history.push({
+          id: uid('hist'),
+          type: 'out',
+          materialId: bucket.mat.id,
+          materialName: bucket.mat.name,
+          subId: bucket.sub ? bucket.sub.id : '',
+          subName: bucket.sub ? bucket.sub.name : '',
+          weight,
+          bori,
+          note,
+          party,
+          timestamp: new Date().toISOString(),
+        });
+
+        saveState();
+        partyInput.value = '';
+        weightInput.value = '';
+        boriInput.value = '1';
+        noteInput.value = '';
+        renderAll();
+        showToast(`Sold ${formatKg(weight)} kg to ${party}`);
+      };
+
+      // History listeners
+      document.getElementById('btn-export-excel').onclick = exportExcelWorkbook;
+      document.getElementById('history-search').oninput = (e) => {
+        historySearch = e.target.value;
+        renderHistoryTab();
+      };
+
+      // ---------- Initial Boot ----------
+      renderAll();
+    })();
   </script>
 </body>
 </html>

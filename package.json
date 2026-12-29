@@ -1,15 +1,25 @@
 {
   "name": "plastic-stock-manager",
   "version": "1.0.0",
-  "description": "Plastic Cutting Stock & Sale Manager",
+  "private": true,
+  "description": "Offline-first Android mobile app for tracking plastic scrap stock, daily cutting bags, groups, sales, and Excel/JSON backups.",
   "scripts": {
-    "build": "echo 'Static app ready'"
+    "build:css": "tailwindcss -i ./src/input.css -o ./www/vendor/tailwind.css --minify",
+    "copy:vendor": "node scripts/copy-vendor.js",
+    "build:web": "npm run copy:vendor && npm run build:css",
+    "cap:sync": "npx cap sync android",
+    "build": "npm run build:web && npx cap sync android"
   },
   "dependencies": {
-    "@capacitor/core": "^6.0.0",
-    "@capacitor/android": "^6.0.0",
-    "@capacitor/cli": "^6.0.0",
-    "@capacitor/filesystem": "^6.0.0",
-    "@capacitor/share": "^6.0.0"
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.3",
+    "@capacitor/share": "^6.0.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0",
+    "tailwindcss": "^3.4.17"
   }
 }

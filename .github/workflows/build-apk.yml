@@ -1,54 +1,67 @@
-name: Build Plastic Stock APK
+name: Build Debug APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android:
+    name: Build Plastic Stock Manager APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '20'
+          cache: 'npm'
 
-      - name: Setup Java 17
+      - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: 17
+          java-version: '17'
+          cache: 'gradle'
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: npm install
 
-      - name: Add Android Platform
+      - name: Build offline web assets (Tailwind CSS & SheetJS)
+        run: npm run build:web
+
+      - name: Add Android platform if missing
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
 
-      - name: Generate App Icon
+      - name: Generate Android app icon from assets/icon.png
         run: |
-          npm install -D @capacitor/assets
-          npx capacitor-assets generate --android --iconBackgroundColor '#0f766e'
+          if [ -f "assets/icon.png" ]; then
+            npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor '#059669' --splashBackgroundColor '#F8FAFC'
+          else
+            echo "assets/icon.png not found, skipping icon generation."
+          fi
 
-      - name: Sync Android
+      - name: Sync Capacitor Android project
         run: npx cap sync android
 
       - name: Build Debug APK
+        working-directory: android
         run: |
-          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: plastic-stock-manager-apk
+          name: plastic-stock-manager-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error

@@ -5,11 +5,10 @@
 @layer base {
   html,
   body {
-    background-color: #f8fafc;
+    background-color: #f4f7f6;
     color: #0f172a;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
-    font-feature-settings: 'tnum' 0;
   }
 
   input,
@@ -28,6 +27,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.btn-cta-emerald {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.btn-cta-emerald:hover {
+  background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+}
+
 .safe-top {
   padding-top: max(env(safe-area-inset-top, 0px), 10px);
 }
@@ -40,41 +47,42 @@
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
-.cutting-sticky-bar {
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-.tap-target {
-  min-height: 44px;
-  min-width: 44px;
+.drag-ghost {
+  opacity: 0.92;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  transform: scale(1.015);
+  z-index: 40;
 }
 
-.accordion-content {
+.drag-over-target {
+  outline: 2px dashed #10b981;
+  outline-offset: 2px;
+}
+
+.ledger-panel {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.22s ease;
 }
-
-.accordion-content.open {
+.ledger-panel.open {
   grid-template-rows: 1fr;
 }
-
-.accordion-inner {
+.ledger-panel-inner {
   overflow: hidden;
-}
-
-.chevron-icon {
-  transition: transform 0.22s ease;
-}
-
-.chevron-icon.rotated {
-  transform: rotate(180deg);
 }
 
 @keyframes modalUp {
   from {
     opacity: 0;
-    transform: translateY(20px) scale(0.98);
+    transform: translateY(18px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -94,12 +102,8 @@
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-modal {
@@ -111,14 +115,34 @@
 }
 
 .animate-fade {
-  animation: fadeIn 0.18s ease forwards;
+  animation: fadeIn 0.16s ease forwards;
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* 6-dot drag grip */
+.grip-dots {
+  display: grid;
+  grid-template-columns: repeat(2, 3px);
+  grid-template-rows: repeat(3, 3px);
+  gap: 2.5px;
+}
+.grip-dots span {
+  width: 3px;
+  height: 3px;
+  border-radius: 999px;
+  background: #cbd5e1;
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Clean print stylesheet for PDF export via print */
+@media print {
+  header, nav, #toast, #modal-root, .no-print {
+    display: none !important;
+  }
+  body, #app {
+    background: #ffffff !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
 }

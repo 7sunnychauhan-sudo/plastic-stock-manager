@@ -105,6 +105,18 @@
           </button>
         </div>
 
+        <!-- Segmented Toggle: All Stock | Groups -->
+        <div class="bg-slate-200/75 p-1 rounded-xl grid grid-cols-2 gap-1" role="tablist" aria-label="Stock View Toggle">
+          <button id="seg-all-stock" type="button" role="tab" aria-selected="true"
+            class="min-h-[36px] rounded-lg text-[12.5px] font-bold transition bg-white text-ink shadow-soft">
+            All Stock <span class="font-medium text-muted text-[10.5px]">सभी माल</span>
+          </button>
+          <button id="seg-stock-groups" type="button" role="tab" aria-selected="false"
+            class="min-h-[36px] rounded-lg text-[12.5px] font-semibold transition text-muted hover:text-ink">
+            Groups <span class="font-medium text-[10.5px]">ग्रुप</span> <span id="seg-groups-count" class="tabular-nums">(0)</span>
+          </button>
+        </div>
+
         <!-- Subtle Sort Info Strip -->
         <button id="btn-stock-sort-strip" type="button"
           class="w-full min-h-[34px] rounded-xl bg-emerald-100/70 hover:bg-emerald-100 border border-emerald-200/70 px-3 py-1.5 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-emerald-900 transition">
@@ -116,6 +128,9 @@
 
         <!-- Material Cards with Inline Date-wise Ledger -->
         <div id="stock-list-container" class="space-y-2.5"></div>
+
+        <!-- Groups List Container (shown when Groups toggle is active) -->
+        <div id="stock-groups-container" class="space-y-2.5 hidden"></div>
       </section>
 
       <!-- ============ TAB 2: DAILY CUT ============ -->
@@ -148,6 +163,27 @@
             <p id="cut-sum-waste" class="text-[17px] font-extrabold text-ink tabular-nums mt-1 leading-tight">0%</p>
             <p id="cut-sum-waste-kg" class="text-[10px] text-muted tabular-nums leading-tight">0 kg scrap</p>
           </div>
+        </div>
+
+        <!-- Compact Live Stock Groups Strip on Daily Cut -->
+        <div id="cut-groups-panel" class="rounded-2xl bg-white border border-line/90 shadow-soft p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="btn-cut-groups-toggle" class="flex items-center gap-1.5 text-left min-w-0">
+              <svg class="w-4 h-4 text-brand-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+              <span class="text-[12.5px] font-extrabold text-ink truncate">Grouped Stock <span class="text-muted font-semibold">/ ग्रुप टोटल</span></span>
+              <span id="cut-groups-count" class="px-1.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-brand-700 border border-emerald-200 tabular-nums shrink-0">0</span>
+            </button>
+            <button type="button" id="btn-cut-create-group"
+              class="min-h-[30px] px-2.5 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-brand-700 font-bold text-[11.5px] shrink-0 transition active:scale-95">
+              + Group
+            </button>
+          </div>
+          <div id="cut-groups-list" class="space-y-1.5"></div>
         </div>
 
         <!-- Search + Date Filter -->
@@ -763,6 +799,18 @@
               timestamp: mkIso(d11, 9, 30),
             },
           ],
+          groups: [
+            {
+              id: 'grp_pp_mix',
+              name: 'PP Mix (Kpp + NPP)',
+              materialIds: ['mat_kpp', 'mat_npp'],
+            },
+            {
+              id: 'grp_dispatch_a',
+              name: 'Dispatch Lot A',
+              materialIds: ['mat_nhd', 'mat_pet'],
+            },
+          ],
         };
       }
 
@@ -822,6 +870,22 @@
               timestamp: dt.toISOString(),
             };
           });
+          const groups = Array.isArray(raw.groups)
+            ? raw.groups
+                .filter((g) => g && typeof g.name === 'string' && g.name.trim())
+                .map((g) => {
+                  const ids = Array.isArray(g.materialIds)
+                    ? g.materialIds.filter((id) => typeof id === 'string')
+                    : Array.isArray(g.items)
+                      ? g.items.map((it) => it && it.materialId).filter((id) => typeof id === 'string')
+                      : [];
+                  return {
+                    id: typeof g.id === 'string' && g.id ? g.id : uid('grp'),
+                    name: g.name.trim(),
+                    materialIds: Array.from(new Set(ids)),
+                  };
+                })
+            : [];
           return {
             version: 2,
             entrySeq: entries.length + 1,
@@ -829,6 +893,7 @@
             materials,
             customers: Array.from(cusMap.values()),
             entries,
+            groups,
           };
         }
 
@@ -890,6 +955,18 @@
               })
           : [];
 
+        const groups = Array.isArray(raw.groups)
+          ? raw.groups
+              .filter((g) => g && typeof g.name === 'string' && g.name.trim())
+              .map((g) => ({
+                id: typeof g.id === 'string' && g.id ? g.id : uid('grp'),
+                name: g.name.trim(),
+                materialIds: Array.isArray(g.materialIds)
+                  ? Array.from(new Set(g.materialIds.filter((id) => typeof id === 'string')))
+                  : [],
+              }))
+          : [];
+
         return {
           version: 2,
           entrySeq: Math.max(1, toInt(raw.entrySeq || entries.length + 1)),
@@ -897,6 +974,7 @@
           materials,
           customers,
           entries,
+          groups,
         };
       }
 
@@ -928,6 +1006,8 @@
       // ---------- Runtime State ----------
       let state = loadState();
       let activeTab = 'stock';
+      let stockSegment = 'all'; // 'all' | 'groups'
+      let cutGroupsOpen = true;
       let stockSearch = '';
       let stockFilter = 'all'; // 'all' | 'instock' | 'empty'
       let stockSortMode = 'custom'; // 'custom' | 'name' | 'weight'
@@ -943,6 +1023,36 @@
       // ---------- Lookups ----------
       const getMat = (id) => state.materials.find((m) => m.id === id) || null;
       const getCus = (id) => state.customers.find((c) => c.id === id) || null;
+      const getGrp = (id) => (state.groups || []).find((g) => g.id === id) || null;
+
+      function getGroupTotals(group) {
+        let totalWeight = 0;
+        let totalBori = 0;
+        const items = [];
+        const seen = new Set();
+        for (const id of group?.materialIds || []) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const m = getMat(id);
+          if (!m) continue;
+          totalWeight += Number(m.weight) || 0;
+          totalBori += toInt(m.bori);
+          items.push(m);
+        }
+        return {
+          totalWeight: round2(totalWeight),
+          totalBori: toInt(totalBori),
+          items,
+        };
+      }
+
+      function pruneGroups() {
+        const valid = new Set(state.materials.map((m) => m.id));
+        if (!Array.isArray(state.groups)) state.groups = [];
+        for (const g of state.groups) {
+          g.materialIds = (g.materialIds || []).filter((id) => valid.has(id));
+        }
+      }
 
       function sortedEntries() {
         return state.entries.slice().sort((a, b) => {
@@ -1132,7 +1242,141 @@
         </div>`;
       }
 
+      function renderStockGroups() {
+        const groups = Array.isArray(state.groups) ? state.groups : [];
+        const cntEl = document.getElementById('seg-groups-count');
+        if (cntEl) cntEl.textContent = `(${groups.length})`;
+
+        const wrap = document.getElementById('stock-groups-container');
+        if (!wrap) return;
+
+        const q = stockSearch.trim().toLowerCase();
+        const filtered = q
+          ? groups.filter((g) => {
+              const t = getGroupTotals(g);
+              return g.name.toLowerCase().includes(q) || t.items.some((m) => m.name.toLowerCase().includes(q));
+            })
+          : groups;
+
+        const createBtn = `
+          <button type="button" data-action="create-group"
+            class="w-full min-h-[44px] rounded-2xl border border-dashed border-brand-500 bg-brand-50/80 hover:bg-brand-100 text-brand-800 font-bold text-[13.5px] flex items-center justify-center gap-1.5 shadow-soft transition active:scale-[0.99]">
+            <svg class="w-4.5 h-4.5 w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>+ Create Group / + नया ग्रुप बनाएं</span>
+          </button>`;
+
+        if (filtered.length === 0) {
+          wrap.innerHTML = createBtn + `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <p class="font-bold text-ink text-[15px]">${groups.length === 0 ? 'No groups created yet' : 'No matching groups'}</p>
+              <p class="text-[12.5px] text-muted mt-1">Group selected plastic items together to see live combined <strong>total kg</strong> &amp; <strong>total Bori / Bags</strong>.</p>
+            </div>`;
+          return;
+        }
+
+        wrap.innerHTML = createBtn + filtered.map((g) => {
+          const t = getGroupTotals(g);
+          const chips = t.items.length > 0
+            ? t.items.map((m) => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 tabular-nums">${esc(m.name.split(' (')[0])}: ${fmtKg(m.weight)} kg · ${toInt(m.bori)} B</span>`).join('')
+            : `<span class="text-[11.5px] text-muted">No items selected — tap Edit to add items</span>`;
+
+          return `
+            <article class="bg-white rounded-2xl border border-line/90 shadow-soft p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-brand-700 border border-emerald-200 shrink-0">${t.items.length} ${t.items.length === 1 ? 'item' : 'items'}</span>
+                    <h3 class="text-[15.5px] font-extrabold text-ink truncate">${esc(g.name)}</h3>
+                  </div>
+                  <div class="flex items-center gap-2 mt-2 flex-wrap">
+                    <span class="text-[20px] leading-none font-extrabold text-brand-700 tabular-nums">${fmtKg(t.totalWeight)} <span class="text-[13px] font-bold text-slate-500">kg</span></span>
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-bold bg-amber-50 text-amber-900 border border-amber-200 tabular-nums">${sackIconSvg}<span>${t.totalBori} Bori</span></span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-group" data-grp="${esc(g.id)}" aria-label="Edit group ${esc(g.name)}"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-brand-50 hover:border-brand-200 hover:text-brand-700 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" data-action="del-group" data-grp="${esc(g.id)}" aria-label="Delete group ${esc(g.name)}"
+                    class="w-9 h-9 rounded-xl border border-line bg-slate-50 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 flex items-center justify-center transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">${chips}</div>
+            </article>`;
+        }).join('');
+      }
+
+      function renderCutGroups() {
+        const groups = Array.isArray(state.groups) ? state.groups : [];
+        const cntEl = document.getElementById('cut-groups-count');
+        const listEl = document.getElementById('cut-groups-list');
+        if (!cntEl || !listEl) return;
+
+        cntEl.textContent = String(groups.length);
+        listEl.classList.toggle('hidden', !cutGroupsOpen);
+        if (!cutGroupsOpen) return;
+
+        if (groups.length === 0) {
+          listEl.innerHTML = `<p class="text-[11.5px] text-muted py-1">Tap <strong>+ Group</strong> to combine items and track total kg &amp; bags live.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = groups.map((g) => {
+          const t = getGroupTotals(g);
+          const names = t.items.map((m) => m.name.split(' (')[0]).join(', ');
+          return `
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[12.5px] font-extrabold text-ink truncate">${esc(g.name)}</p>
+                <p class="text-[10.5px] text-muted truncate">${esc(names || 'No items')}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div class="text-right">
+                  <p class="text-[13px] font-extrabold text-brand-700 tabular-nums leading-tight">${fmtKg(t.totalWeight)} kg</p>
+                  <p class="text-[10.5px] font-bold text-amber-800 tabular-nums leading-tight">${t.totalBori} Bori</p>
+                </div>
+                <button type="button" data-action="edit-group" data-grp="${esc(g.id)}" aria-label="Edit group ${esc(g.name)}"
+                  class="w-7 h-7 rounded-lg bg-white border border-line hover:border-brand-300 text-slate-500 flex items-center justify-center shrink-0">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
       function renderStockTab() {
+        const segAll = document.getElementById('seg-all-stock');
+        const segGrp = document.getElementById('seg-stock-groups');
+        const sortStrip = document.getElementById('btn-stock-sort-strip');
+        const listWrap = document.getElementById('stock-list-container');
+        const grpWrap = document.getElementById('stock-groups-container');
+        const isAll = stockSegment === 'all';
+
+        const groupsCount = Array.isArray(state.groups) ? state.groups.length : 0;
+        const cntEl = document.getElementById('seg-groups-count');
+        if (cntEl) cntEl.textContent = `(${groupsCount})`;
+
+        segAll.setAttribute('aria-selected', String(isAll));
+        segGrp.setAttribute('aria-selected', String(!isAll));
+        segAll.className = isAll
+          ? 'min-h-[36px] rounded-lg text-[12.5px] font-bold transition bg-white text-ink shadow-soft'
+          : 'min-h-[36px] rounded-lg text-[12.5px] font-semibold transition text-muted hover:text-ink';
+        segGrp.className = !isAll
+          ? 'min-h-[36px] rounded-lg text-[12.5px] font-bold transition bg-white text-ink shadow-soft'
+          : 'min-h-[36px] rounded-lg text-[12.5px] font-semibold transition text-muted hover:text-ink';
+
+        sortStrip.classList.toggle('hidden', !isAll);
+        listWrap.classList.toggle('hidden', !isAll);
+        grpWrap.classList.toggle('hidden', isAll);
+
+        if (!isAll) {
+          renderStockGroups();
+          return;
+        }
+
         const list = getVisibleMaterials();
         const filterNames = { all: 'Filters', instock: 'In Stock', empty: 'Empty (0)' };
         document.getElementById('stock-filter-label').textContent = filterNames[stockFilter];
@@ -1143,7 +1387,7 @@
         document.getElementById('stock-count-strip').textContent =
           `Showing ${list.length} ${list.length === 1 ? 'material' : 'materials'} • ${sortLabel}`;
 
-        const wrap = document.getElementById('stock-list-container');
+        const wrap = listWrap;
         if (list.length === 0) {
           wrap.innerHTML = `
             <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
@@ -1276,6 +1520,7 @@
 
       // ---------- TAB 2: DAILY CUT ----------
       function renderCuttingTab() {
+        renderCutGroups();
         const q = cutSearch.trim().toLowerCase();
         const cuts = sortedEntries().filter((e) => {
           if (e.kind !== 'cut') return false;
@@ -2332,6 +2577,7 @@
                 onConfirm: () => {
                   state.materials = state.materials.filter((m) => m.id !== matId);
                   expandedLedgers.delete(matId);
+                  pruneGroups();
                   saveState();
                   renderAll();
                   showToast(`Deleted ${mat.name}`, 'info');
@@ -2340,6 +2586,97 @@
             }
           };
         });
+      }
+
+      function openGroupModal(groupId = null) {
+        const group = groupId ? getGrp(groupId) : null;
+        const selected = new Set(group?.materialIds || []);
+
+        const html = `
+          <form id="gp-form" class="space-y-3.5" novalidate>
+            <div>
+              <label for="gp-name" class="block text-[12px] font-bold text-slate-700 mb-1">Group Name / ग्रुप का नाम <span class="text-rose-500">*</span></label>
+              <input id="gp-name" type="text" maxlength="60" value="${group ? esc(group.name) : ''}" placeholder="e.g., PP Mix, Dispatch Lot A..."
+                class="w-full min-h-[44px] rounded-xl border border-line bg-slate-50 px-3 text-[14.5px] font-semibold text-ink focus:bg-white focus:border-brand-500 outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[12px] font-bold text-slate-700">Select Items / आइटम चुनें</span>
+                <span id="gp-preview" class="text-[12px] font-extrabold text-brand-700 tabular-nums">0 kg · 0 Bori</span>
+              </div>
+              <div id="gp-list" class="space-y-1.5 max-h-[42vh] overflow-y-auto pr-0.5">
+                ${state.materials.length === 0
+                  ? `<p class="text-[13px] text-muted text-center py-4">Add materials first to create a group.</p>`
+                  : state.materials.map((m) => `
+                    <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-line bg-slate-50 hover:bg-emerald-50/50 cursor-pointer transition">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="checkbox" class="gp-chk w-[18px] h-[18px] accent-emerald-600 rounded shrink-0" value="${esc(m.id)}" ${selected.has(m.id) ? 'checked' : ''} />
+                        <span class="text-[13.5px] font-bold text-ink truncate">${esc(m.name)}</span>
+                      </div>
+                      <span class="text-[11.5px] font-bold text-muted tabular-nums shrink-0">${fmtKg(m.weight)} kg · ${toInt(m.bori)} B</span>
+                    </label>
+                  `).join('')}
+              </div>
+            </div>
+
+            <div id="gp-err" class="hidden text-[12.5px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+            <div class="flex gap-2.5 pt-1">
+              <button type="button" id="gp-cancel" class="flex-1 min-h-[46px] rounded-xl border border-line bg-slate-50 text-slate-700 font-bold text-[14px]">Cancel</button>
+              <button type="submit" class="flex-[1.5] min-h-[46px] rounded-xl btn-cta-emerald text-white font-bold text-[14px] shadow-soft">${group ? 'Save Group' : 'Create Group'}</button>
+            </div>
+          </form>
+        `;
+
+        openModal(
+          group ? 'Edit Group / ग्रुप बदलें' : 'Create Group / नया ग्रुप',
+          html,
+          'Live total kg & Bori updates automatically with stock'
+        );
+
+        const updatePreview = () => {
+          const t = getGroupTotals({ materialIds: Array.from(selected) });
+          document.getElementById('gp-preview').textContent = `${fmtKg(t.totalWeight)} kg · ${t.totalBori} Bori`;
+        };
+        document.querySelectorAll('.gp-chk').forEach((chk) => {
+          chk.onchange = () => {
+            if (chk.checked) selected.add(chk.value);
+            else selected.delete(chk.value);
+            updatePreview();
+          };
+        });
+        updatePreview();
+        setTimeout(() => document.getElementById('gp-name')?.focus(), 70);
+        document.getElementById('gp-cancel').onclick = closeModal;
+
+        document.getElementById('gp-form').onsubmit = (e) => {
+          e.preventDefault();
+          const name = document.getElementById('gp-name').value.trim();
+          const materialIds = Array.from(selected);
+          const err = document.getElementById('gp-err');
+          if (!name) {
+            err.textContent = 'Please enter a group name (ग्रुप का नाम लिखें).';
+            err.classList.remove('hidden');
+            return;
+          }
+          if (materialIds.length === 0) {
+            err.textContent = 'Select at least 1 material item.';
+            err.classList.remove('hidden');
+            return;
+          }
+          if (!Array.isArray(state.groups)) state.groups = [];
+          if (group) {
+            group.name = name;
+            group.materialIds = materialIds;
+            showToast(`Updated group "${name}"`);
+          } else {
+            state.groups.push({ id: uid('grp'), name, materialIds });
+            showToast(`Created group "${name}"`);
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        };
       }
 
       function openAlertsModal() {
@@ -2474,6 +2811,19 @@
         ws1['!cols'] = [{ wch: 28 }, { wch: 13 }, { wch: 10 }, { wch: 10 }];
         XLSX.utils.book_append_sheet(wb, ws1, 'Current Stock');
 
+        const groupRows = (state.groups || []).map((g) => {
+          const t = getGroupTotals(g);
+          return {
+            'Group Name': g.name,
+            'Included Items': t.items.map((m) => m.name.split(' (')[0]).join(', '),
+            'Total Bori': t.totalBori,
+            'Total Weight kg': t.totalWeight,
+          };
+        });
+        const wsGrp = XLSX.utils.json_to_sheet(groupRows.length ? groupRows : [{ 'Group Name': 'No Groups', 'Included Items': '-', 'Total Bori': 0, 'Total Weight kg': 0 }]);
+        wsGrp['!cols'] = [{ wch: 24 }, { wch: 36 }, { wch: 12 }, { wch: 16 }];
+        XLSX.utils.book_append_sheet(wb, wsGrp, 'Groups Summary');
+
         const addedRows = sortedEntries().filter((e) => e.kind === 'added').map((e) => ({
           Date: e.date,
           Time: fmtTime(e.timestamp),
@@ -2533,7 +2883,7 @@
           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           isBase64: true,
           title: 'Plastic Stock Excel Report (.xlsx)',
-          text: 'Current Stock, Stock Added Ledger, Cutting, Sales & Customers',
+          text: 'Current Stock, Groups Summary, Stock Added Ledger, Cutting, Sales & Customers',
         });
       }
 
@@ -2545,6 +2895,14 @@
         ];
         for (const m of state.materials) {
           lines.push(`• ${m.name}: ${fmtKg(m.weight)} kg (${m.bori} Bori)`);
+        }
+        if ((state.groups || []).length > 0) {
+          lines.push('');
+          lines.push('GROUPS / ग्रुप टोटल:');
+          for (const g of state.groups) {
+            const t = getGroupTotals(g);
+            lines.push(`▪ ${g.name}: ${fmtKg(t.totalWeight)} kg (${t.totalBori} Bori)`);
+          }
         }
         const text = lines.join('\n');
         const { isNative, Share } = getCapacitorPlugins();
@@ -2572,10 +2930,11 @@
               <span class="font-semibold text-slate-600">Export Engine</span>
               <span class="font-bold text-brand-700">${isNative && Filesystem && Share ? 'Android Native Share' : 'Browser Download'}</span>
             </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="rounded-xl border border-line p-2"><p class="text-[10.5px] text-muted font-semibold">Materials</p><p class="text-[16px] font-extrabold tabular-nums">${state.materials.length}</p></div>
-              <div class="rounded-xl border border-line p-2"><p class="text-[10.5px] text-muted font-semibold">Customers</p><p class="text-[16px] font-extrabold tabular-nums">${state.customers.length}</p></div>
-              <div class="rounded-xl border border-line p-2"><p class="text-[10.5px] text-muted font-semibold">Entries</p><p class="text-[16px] font-extrabold tabular-nums">${state.entries.length}</p></div>
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+              <div class="rounded-xl border border-line p-2"><p class="text-[10px] text-muted font-semibold">Materials</p><p class="text-[15px] font-extrabold tabular-nums">${state.materials.length}</p></div>
+              <div class="rounded-xl border border-line p-2"><p class="text-[10px] text-muted font-semibold">Groups</p><p class="text-[15px] font-extrabold text-brand-700 tabular-nums">${(state.groups || []).length}</p></div>
+              <div class="rounded-xl border border-line p-2"><p class="text-[10px] text-muted font-semibold">Customers</p><p class="text-[15px] font-extrabold tabular-nums">${state.customers.length}</p></div>
+              <div class="rounded-xl border border-line p-2"><p class="text-[10px] text-muted font-semibold">Entries</p><p class="text-[15px] font-extrabold tabular-nums">${state.entries.length}</p></div>
             </div>
             <button type="button" id="bk-xlsx" class="w-full min-h-[46px] rounded-xl btn-cta-emerald text-white font-bold text-[14px] shadow-soft">Export Excel Report (.xlsx)</button>
             <button type="button" id="bk-json" class="w-full min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-[13.5px]">Backup JSON (.json) / बैकअप सेव</button>
@@ -2588,7 +2947,7 @@
             </div>
             ${hasV1 ? `<button type="button" id="bk-migrate-v1" class="w-full min-h-[40px] rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-[12.5px]">Import Old v1 Local Data</button>` : ''}
           </div>`,
-          '5-sheet Excel & full JSON backup via native Share sheet'
+          '6-sheet Excel & full JSON backup via native Share sheet'
         );
         document.getElementById('bk-xlsx').onclick = exportExcelWorkbook;
         document.getElementById('bk-json').onclick = exportJsonBackup;
@@ -2714,7 +3073,7 @@
               message: 'Erases all materials, customers, and history on this device. Export a backup first if needed.',
               confirmText: 'Clear All',
               onConfirm: () => {
-                state = { version: 2, entrySeq: 1, billSeq: 101, materials: [], customers: [], entries: [] };
+                state = { version: 2, entrySeq: 1, billSeq: 101, materials: [], customers: [], entries: [], groups: [] };
                 expandedLedgers.clear();
                 saveState();
                 renderAll();
@@ -2731,8 +3090,27 @@
         const matId = actEl.dataset.mat;
         const cusId = actEl.dataset.cus;
         const entId = actEl.dataset.ent;
+        const grpId = actEl.dataset.grp;
 
-        if (act === 'toggle-ledger') {
+        if (act === 'create-group') {
+          openGroupModal();
+        } else if (act === 'edit-group') {
+          openGroupModal(grpId);
+        } else if (act === 'del-group') {
+          const g = getGrp(grpId);
+          if (!g) return;
+          openConfirm({
+            title: `Delete group "${g.name}"?`,
+            message: 'Deleting a group does not affect your actual material stock.',
+            confirmText: 'Delete Group',
+            onConfirm: () => {
+              state.groups = (state.groups || []).filter((x) => x.id !== grpId);
+              saveState();
+              renderAll();
+              showToast(`Deleted group "${g.name}"`, 'info');
+            },
+          });
+        } else if (act === 'toggle-ledger') {
           if (expandedLedgers.has(matId)) expandedLedgers.delete(matId);
           else expandedLedgers.add(matId);
           renderStockTab();
@@ -2824,6 +3202,14 @@
         stockFilter = order[(order.indexOf(stockFilter) + 1) % order.length];
         renderStockTab();
       };
+      document.getElementById('seg-all-stock').onclick = () => {
+        stockSegment = 'all';
+        renderStockTab();
+      };
+      document.getElementById('seg-stock-groups').onclick = () => {
+        stockSegment = 'groups';
+        renderStockTab();
+      };
       document.getElementById('btn-stock-sort-strip').onclick = () => {
         const order = ['custom', 'name', 'weight'];
         stockSortMode = order[(order.indexOf(stockSortMode) + 1) % order.length];
@@ -2832,6 +3218,11 @@
 
       // Cutting controls
       document.getElementById('btn-new-cutting').onclick = () => openCuttingModal();
+      document.getElementById('btn-cut-groups-toggle').onclick = () => {
+        cutGroupsOpen = !cutGroupsOpen;
+        renderCutGroups();
+      };
+      document.getElementById('btn-cut-create-group').onclick = () => openGroupModal();
       document.getElementById('cut-search').oninput = (e) => { cutSearch = e.target.value; renderCuttingTab(); };
       document.getElementById('cut-date-filter').onchange = (e) => { cutDateFilter = e.target.value; renderCuttingTab(); };
 
